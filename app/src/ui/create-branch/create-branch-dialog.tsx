@@ -39,6 +39,8 @@ import {
 interface ICreateBranchProps {
   readonly repository: Repository
   readonly targetCommit?: CommitOneLine
+  /** Start from (and track) this remote branch. */
+  readonly fromRemoteBranch?: Branch
   readonly upstreamGitHubRepository: GitHubRepository | null
   readonly accounts: ReadonlyArray<Account>
   readonly cachedRepoRulesets: ReadonlyMap<number, IAPIRepoRuleset>
@@ -166,9 +168,17 @@ export class CreateBranch extends React.Component<
       : this.props.tip
 
     const tipKind = tip.kind
-    const targetCommit = this.props.targetCommit
+    const { targetCommit, fromRemoteBranch } = this.props
 
-    if (targetCommit !== undefined) {
+    if (fromRemoteBranch !== undefined) {
+      return (
+        <p>
+          A local <Ref>{fromRemoteBranch.nameWithoutRemote}</Ref> already
+          exists, so <Ref>{fromRemoteBranch.name}</Ref> needs a branch with
+          another name. It will track <Ref>{fromRemoteBranch.name}</Ref>.
+        </p>
+      )
+    } else if (targetCommit !== undefined) {
       return (
         <p>
           Your new branch will be based on the commit '{targetCommit.summary}' (
@@ -352,7 +362,9 @@ export class CreateBranch extends React.Component<
 
     const { defaultBranch, upstreamDefaultBranch, repository } = this.props
 
-    if (this.props.targetCommit !== undefined) {
+    if (this.props.fromRemoteBranch !== undefined) {
+      startPoint = this.props.fromRemoteBranch.name
+    } else if (this.props.targetCommit !== undefined) {
       startPoint = this.props.targetCommit.sha
     } else if (this.state.startPoint === StartPoint.DefaultBranch) {
       // This really shouldn't happen, we take all kinds of precautions

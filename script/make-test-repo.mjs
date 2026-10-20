@@ -352,6 +352,10 @@ added). Open it: every \`origin/*\` branch is there, \`origin/main\` included, a
 clicking \`origin/main\` switches to \`main\` instead of failing. Typing a filter shows
 matches inside collapsed groups too.
 
+With \`upstream\` added, click \`upstream/main\`: \`main\` already tracks \`origin/main\`,
+so Create branch opens with \`upstream-main\` (editable); the new branch tracks
+\`upstream/main\` and becomes current.
+
 ## Patches
 
 - Right Click a commit in History > Save as patch…: the save dialog suggests its

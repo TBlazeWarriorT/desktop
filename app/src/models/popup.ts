@@ -202,6 +202,8 @@ export type PopupDetail =
       repository: Repository
       initialName?: string
       targetCommit?: CommitOneLine
+      /** Start from (and track) this remote branch. */
+      fromRemoteBranch?: Branch
     }
   | {
       type: PopupType.SignIn

@@ -492,6 +492,22 @@ export class BranchesContainer extends React.Component<
         )) ||
       clicked
 
+    // Another branch has its name (e.g. origin's, from a second remote).
+    if (
+      branch.type === BranchType.Remote &&
+      this.props.allBranches.some(
+        b => b.type === BranchType.Local && b.name === branch.nameWithoutRemote
+      )
+    ) {
+      dispatcher.showPopup({
+        type: PopupType.CreateBranch,
+        repository,
+        initialName: `${branch.remoteName}-${branch.nameWithoutRemote}`,
+        fromRemoteBranch: branch,
+      })
+      return
+    }
+
     const timer = startTimer('checkout branch from list', repository)
     dispatcher.checkoutBranch(repository, branch).then(() => timer.done())
   }
