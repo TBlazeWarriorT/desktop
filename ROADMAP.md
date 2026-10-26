@@ -104,6 +104,9 @@ notes are in `AGENTS.md`.
 - [x] `doc/sample/` scripts, `.conf` files (conf and npc), every other `doc/*.txt`
       (`*command` entries, examples as script), and tabs drawn as arrows in every rAthena
       file. Also `.bat`/`.cmd`, `.sln`, `.psm1`/`.psd1` and `.vcxproj.filters`.
+- [x] Godot: `.gd`, `.gdshader`/`.gdshaderinc` (and Godot 3's `.shader`), and the
+      ConfigFile formats (`.tscn`, `.tres`, `project.godot`, `.import`, `.cfg`,
+      `.gdextension`...), in `highlighter/godot.ts`.
 - [x] **Override (phase 3):** "Syntax: Auto" next to Diff Options and in the Files tab
       header: Auto / the four rAthena modes / Plain text / Other languages, remembered for
       the path in the repo (`lib/syntax-override.ts`); the menu shows the active source

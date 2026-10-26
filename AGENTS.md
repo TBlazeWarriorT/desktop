@@ -51,7 +51,8 @@ keep it updated when something lands.
   and every other `doc/*.txt` (`rathena-doc`: comments, titles, numbers, `*command`
   entries and tab-indented examples as script; prose stays plain). These modes are
   in `rathena-files.ts`, which also draws tabs as arrows. `extra-modes.ts` has the
-  modes CodeMirror 5 lacks (batch files, VS solutions).
+  modes CodeMirror 5 lacks (batch files, VS solutions); `godot.ts` the Godot ones
+  (GDScript and shaders on CodeMirror's Python and C-like modes, scenes/resources).
 - Commands and constants come from the repo's server source, found via `.rathena.json`
   `source`, the repo itself, or the `map-server.exe` symlink (how
   Gear-Mechanica-Server-Ferrus points to Gear-Mechanica-Server). A found source

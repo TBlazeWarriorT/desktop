@@ -290,6 +290,29 @@ const extensionModes: ReadonlyArray<IModeDefinition> = [
     },
   },
   {
+    install: async () => {
+      await import('codemirror/mode/python/python')
+      await import('codemirror/mode/clike/clike')
+      await import('./godot')
+    },
+    mappings: {
+      '.gd': 'text/x-gdscript',
+      '.gdshader': 'text/x-gdshader',
+      '.gdshaderinc': 'text/x-gdshader',
+      '.shader': 'text/x-gdshader',
+      '.tscn': 'text/x-godot-resource',
+      '.tres': 'text/x-godot-resource',
+      '.escn': 'text/x-godot-resource',
+      '.godot': 'text/x-godot-resource',
+      '.import': 'text/x-godot-resource',
+      '.remap': 'text/x-godot-resource',
+      '.gdextension': 'text/x-godot-resource',
+      '.gdns': 'text/x-godot-resource',
+      '.gdnlib': 'text/x-godot-resource',
+      '.cfg': 'text/x-godot-resource',
+    },
+  },
+  {
     install: () => import('codemirror/mode/vb/vb'),
     mappings: {
       '.vb': 'text/x-vb',
