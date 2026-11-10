@@ -48,40 +48,27 @@ function write(path, content) {
   )
 }
 
-/** A minimal .docx: a zip with one document.xml, a paragraph per entry (`# ` = heading). */
-function docx(paragraphs) {
-  const p = text =>
-    text.startsWith('# ')
-      ? `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>${text.slice(
-          2
-        )}</w:t></w:r></w:p>`
-      : `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`
-  const files = {
-    '[Content_Types].xml':
-      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>',
-    'word/document.xml': `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs
-      .map(p)
-      .join('')}</w:body></w:document>`,
-  }
-  const local = [],
-    central = []
+/** A zip of `{ name: text or Buffer }`, deflated. */
+function zip(files) {
+  const local = []
+  const central = []
   let offset = 0
-  for (const [name, text] of Object.entries(files)) {
-    const data = Buffer.from(text),
-      packed = deflateRawSync(data)
-    const nameBytes = Buffer.from(name),
-      crc = crc32(data)
-    const head = Buffer.alloc(30),
-      entry = Buffer.alloc(46)
+  for (const [name, content] of Object.entries(files)) {
+    const data = Buffer.from(content)
+    const packed = deflateRawSync(data)
+    const nameBytes = Buffer.from(name)
+    const head = Buffer.alloc(30)
+    const entry = Buffer.alloc(46)
     head.writeUInt32LE(0x04034b50, 0)
     entry.writeUInt32LE(0x02014b50, 0)
+    // The local header and the central entry share these fields, 2 bytes apart.
     for (const [b, at] of [
       [head, 4],
       [entry, 6],
     ]) {
       b.writeUInt16LE(20, at)
       b.writeUInt16LE(8, at + 4)
-      b.writeUInt32LE(crc, at + 10)
+      b.writeUInt32LE(crc32(data), at + 10)
       b.writeUInt32LE(packed.length, at + 14)
       b.writeUInt32LE(data.length, at + 18)
       b.writeUInt16LE(nameBytes.length, at + 22)
@@ -91,14 +78,80 @@ function docx(paragraphs) {
     central.push(entry, nameBytes)
     offset += 30 + nameBytes.length + packed.length
   }
-  const dir = Buffer.concat(central),
-    end = Buffer.alloc(22)
+  const dir = Buffer.concat(central)
+  const end = Buffer.alloc(22)
   end.writeUInt32LE(0x06054b50, 0)
   end.writeUInt16LE(central.length / 2, 8)
   end.writeUInt16LE(central.length / 2, 10)
   end.writeUInt32LE(dir.length, 12)
   end.writeUInt32LE(offset, 16)
   return Buffer.concat([...local, dir, end])
+}
+
+const contentTypes =
+  '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'
+
+/** A minimal .docx, a paragraph per entry (`# ` = heading). */
+function docx(paragraphs) {
+  const p = text =>
+    text.startsWith('# ')
+      ? `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>${text.slice(
+          2
+        )}</w:t></w:r></w:p>`
+      : `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`
+  const body = paragraphs.map(p).join('')
+  return zip({
+    '[Content_Types].xml': contentTypes,
+    'word/document.xml': `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
+  })
+}
+
+/** A minimal one-sheet .xlsx from `{ A1: value }` (numbers stay numbers). */
+function xlsx(sheet, cells) {
+  const c = ([ref, v]) =>
+    typeof v === 'number'
+      ? `<c r="${ref}"><v>${v}</v></c>`
+      : `<c r="${ref}" t="inlineStr"><is><t>${v}</t></is></c>`
+  const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+  const r =
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+  return zip({
+    '[Content_Types].xml': contentTypes,
+    'xl/workbook.xml': `<?xml version="1.0"?><workbook ${ns} ${r}><sheets><sheet name="${sheet}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':
+      '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': `<?xml version="1.0"?><worksheet ${ns}><sheetData><row>${Object.entries(
+      cells
+    )
+      .map(c)
+      .join('')}</row></sheetData></worksheet>`,
+  })
+}
+
+/** Half a second of a sine tone as 16-bit mono PCM .wav. */
+function wav(hz) {
+  const rate = 8000
+  const samples = rate / 2
+  const out = Buffer.alloc(44 + samples * 2)
+  out.write('RIFF', 0)
+  out.writeUInt32LE(36 + samples * 2, 4)
+  out.write('WAVEfmt ', 8)
+  out.writeUInt32LE(16, 16)
+  out.writeUInt16LE(1, 20)
+  out.writeUInt16LE(1, 22)
+  out.writeUInt32LE(rate, 24)
+  out.writeUInt32LE(rate * 2, 28)
+  out.writeUInt16LE(2, 32)
+  out.writeUInt16LE(16, 34)
+  out.write('data', 36)
+  out.writeUInt32LE(samples * 2, 40)
+  for (let i = 0; i < samples; i++) {
+    out.writeInt16LE(
+      Math.round(8000 * Math.sin((2 * Math.PI * hz * i) / rate)),
+      44 + i * 2
+    )
+  }
+  return out
 }
 
 function commit(message, files) {
@@ -315,12 +368,16 @@ and nothing reaches GitHub.
   when browsing a commit.
 - Add \`- [ ] task\` to \`README.md\`: the diff shows \`[ ]\` with its space, not \`[_]\`.
 
-## Word documents
+## Documents, archives and audio
 
 - \`docs/design.docx\` has uncommitted edits: the diff shows its text, one paragraph
   per line (\`# Healer\` is a heading), instead of "binary file". No checkboxes on its
   lines and no expand arrows; the file's own checkbox still stages it whole.
-- History: "Add the design doc" shows the same text diff.
+- \`docs/prices.xlsx\`: one line per cell (\`B1: 500\` → \`B1: 400\`) under \`## Prices\`.
+- \`assets/bundle.zip\`: its entries with size and CRC; \`maps/prontera.txt\` changed
+  and \`maps/geffen.txt\` is new.
+- \`sound/heal.wav\`: Before and After players (440 Hz, then 660 Hz), length and size.
+- History: "Add docs, assets and sounds" shows the same diffs, as added files.
 
 ## Conflicts
 
@@ -554,12 +611,15 @@ commit(
   { 'db/re/item_db.yml': itemDb('45,65') }
 )
 commit('Add leftover script', { 'npc/custom/leftover.txt': leftoverClean })
-commit('Add the design doc', {
+commit('Add docs, assets and sounds', {
   'docs/design.docx': docx([
     '# Healer',
     'Heals for 500 zeny.',
     'Open all day.',
   ]),
+  'docs/prices.xlsx': xlsx('Prices', { A1: 'Heal', B1: 500 }),
+  'assets/bundle.zip': zip({ 'maps/prontera.txt': 'prontera v1' }),
+  'sound/heal.wav': wav(440),
 })
 git('push', '-q', '-u', 'origin', 'main')
 
@@ -671,6 +731,12 @@ write(
     'Closed on Mondays.',
   ])
 )
+write('docs/prices.xlsx', xlsx('Prices', { A1: 'Heal', B1: 400 }))
+write(
+  'assets/bundle.zip',
+  zip({ 'maps/prontera.txt': 'prontera v2', 'maps/geffen.txt': 'geffen' })
+)
+write('sound/heal.wav', wav(660))
 
 console.log(`Test repository ready at ${repo}`)
 console.log('Add it in the app: File > Add local repository.')

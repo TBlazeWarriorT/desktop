@@ -103,9 +103,16 @@ notes are in `AGENTS.md`.
         to run from the command line.
 15. [ ] **Readable diffs for binary formats**, as git textconv drivers the app passes
         to its own `git diff` calls (`lib/git/textconv.ts`, converters in
-        `static/common/textconv`, run by the app's exe as Node). Read-only in Changes.
-        - [x] `.docx`: one paragraph per line, headings as `#`. No formatting.
-        - [ ] `.zip` as its list of entries; `.pdf` text only.
+        `static/common/textconv/convert.js`, run by the app's exe as Node). Read-only
+        in Changes. No formatting, no ZIP64.
+        - [x] `.docx` (paragraphs, headings as `#`), `.xlsx`/`.xlsm` (a line per cell,
+              formulas), `.pptx` (per slide), `.odt`/`.ods`/`.odp`, `.epub`.
+        - [x] `.zip`/`.jar`/`.apk`: entries with size and CRC.
+        - [ ] `.pdf` text (needs a bundled parser such as pdf.js).
+        - [ ] `.ods` repeated cells (`number-columns-repeated`) count as one.
+16. [x] **Audio diffs:** Before/After players with length and size, like the image
+        two-up (`ui/diff/audio-diff.tsx`, `DiffType.Audio`). mp3, wav, ogg/opus, flac,
+        m4a, aac, weba.
 
 ## rAthena syntax
 
