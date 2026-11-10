@@ -128,7 +128,9 @@ export class HistorySearch extends React.Component<
   }
 
   private get active() {
-    return this.state.query.trim() !== '' || this.props.filePath !== null
+    // All branches with no query lists every branch's commits, e.g. to cherry-pick.
+    const { query, allBranches } = this.state
+    return query.trim() !== '' || allBranches || this.props.filePath !== null
   }
 
   public render() {
@@ -310,7 +312,7 @@ export class HistorySearch extends React.Component<
     this.matches = new Map()
     const query = this.state.query.trim()
     const path = this.props.filePath
-    if (query === '' && path === null) {
+    if (!this.active) {
       this.setState({
         commits: [],
         done: false,
