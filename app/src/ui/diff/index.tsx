@@ -31,6 +31,7 @@ import { BinaryFile } from './binary-file'
 import { SideBySideDiff } from './side-by-side-diff'
 import { IFileContents } from './syntax-highlighting'
 import { SubmoduleDiff } from './submodule-diff'
+import { AudioDiff } from './audio-diff'
 import { Octicon } from '../octicons'
 import * as OcticonSymbol from '../octicons/octicons.generated'
 
@@ -140,6 +141,8 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       }
       case DiffType.Unrenderable:
         return this.renderUnrenderableDiff()
+      case DiffType.Audio:
+        return <AudioDiff previous={diff.previous} current={diff.current} />
       default:
         return assertNever(diff, `Unsupported diff type: ${diff}`)
     }

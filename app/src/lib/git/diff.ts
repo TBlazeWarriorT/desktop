@@ -2,6 +2,7 @@ import * as Path from 'path'
 
 import { getBlobContents } from './show'
 import { getTextconvArgs } from './textconv'
+import { audioMediaTypes, isAudioFile } from '../audio-files'
 
 import { Repository } from '../../models/repository'
 import {
@@ -701,6 +702,16 @@ export async function convertDiff(
   const extension = Path.extname(file.path).toLowerCase()
 
   if (diff.isBinary) {
+    if (isAudioFile(file.path)) {
+      // Loaded like images: both versions, played side by side.
+      const versions = await getImageDiff(
+        repository,
+        file,
+        newestCommitish,
+        oldestCommitish
+      )
+      return { ...versions, kind: DiffType.Audio }
+    }
     // some extension we don't know how to parse, never mind
     if (!imageFileExtensions.has(extension)) {
       return {
@@ -725,6 +736,10 @@ export async function convertDiff(
  * Map a given file extension to the related data URL media type
  */
 function getMediaType(extension: string) {
+  const audio = audioMediaTypes[extension.toLowerCase()]
+  if (audio !== undefined) {
+    return audio
+  }
   if (extension === '.png') {
     return 'image/png'
   }
