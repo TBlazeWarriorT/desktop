@@ -24,6 +24,7 @@ import {
   setConflictView,
 } from '../diff/conflict-view'
 import { EditableFileView } from '../editor/editable-file-view'
+import { isConvertedDiff } from '../../lib/git/textconv'
 import { hasDraft } from '../editor/file-editor'
 import { getConflictMarkerCount } from '../../lib/conflict-markers'
 import { getAvailableViewModes, getCurrentViewMode } from '../diff/view-mode'
@@ -113,7 +114,11 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
    * progress or if the user has opted to hide whitespace changes.
    */
   private get lineSelectionDisabled() {
-    return this.props.isCommitting || this.props.hideWhitespaceInDiff
+    return (
+      this.props.isCommitting ||
+      this.props.hideWhitespaceInDiff ||
+      isConvertedDiff(this.props.file.path)
+    )
   }
 
   private onDiffLineIncludeChanged = (selection: DiffSelection) => {
@@ -267,7 +272,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
         repository={this.props.repository}
         imageDiffType={this.props.imageDiffType}
         file={this.props.file}
-        readOnly={false}
+        readOnly={isConvertedDiff(this.props.file.path)}
         onIncludeChanged={this.onDiffLineIncludeChanged}
         onDiscardChanges={this.onDiscardChanges}
         diff={this.props.diff}

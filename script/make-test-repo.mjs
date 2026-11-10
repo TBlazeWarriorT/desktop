@@ -4,6 +4,7 @@
 import { execFileSync } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
+import { crc32, deflateRawSync } from 'zlib'
 import { fileURLToPath } from 'url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -41,7 +42,63 @@ function git(...a) {
 function write(path, content) {
   const full = join(repo, path)
   mkdirSync(dirname(full), { recursive: true })
-  writeFileSync(full, content.replace(/^\n/, ''))
+  writeFileSync(
+    full,
+    typeof content === 'string' ? content.replace(/^\n/, '') : content
+  )
+}
+
+/** A minimal .docx: a zip with one document.xml, a paragraph per entry (`# ` = heading). */
+function docx(paragraphs) {
+  const p = text =>
+    text.startsWith('# ')
+      ? `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>${text.slice(
+          2
+        )}</w:t></w:r></w:p>`
+      : `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`
+  const files = {
+    '[Content_Types].xml':
+      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>',
+    'word/document.xml': `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs
+      .map(p)
+      .join('')}</w:body></w:document>`,
+  }
+  const local = [],
+    central = []
+  let offset = 0
+  for (const [name, text] of Object.entries(files)) {
+    const data = Buffer.from(text),
+      packed = deflateRawSync(data)
+    const nameBytes = Buffer.from(name),
+      crc = crc32(data)
+    const head = Buffer.alloc(30),
+      entry = Buffer.alloc(46)
+    head.writeUInt32LE(0x04034b50, 0)
+    entry.writeUInt32LE(0x02014b50, 0)
+    for (const [b, at] of [
+      [head, 4],
+      [entry, 6],
+    ]) {
+      b.writeUInt16LE(20, at)
+      b.writeUInt16LE(8, at + 4)
+      b.writeUInt32LE(crc, at + 10)
+      b.writeUInt32LE(packed.length, at + 14)
+      b.writeUInt32LE(data.length, at + 18)
+      b.writeUInt16LE(nameBytes.length, at + 22)
+    }
+    entry.writeUInt32LE(offset, 42)
+    local.push(head, nameBytes, packed)
+    central.push(entry, nameBytes)
+    offset += 30 + nameBytes.length + packed.length
+  }
+  const dir = Buffer.concat(central),
+    end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(central.length / 2, 8)
+  end.writeUInt16LE(central.length / 2, 10)
+  end.writeUInt32LE(dir.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...local, dir, end])
 }
 
 function commit(message, files) {
@@ -257,6 +314,13 @@ and nothing reaches GitHub.
 - In the Files tab, \`README.md\` has File/Preview in its header, on disk and
   when browsing a commit.
 - Add \`- [ ] task\` to \`README.md\`: the diff shows \`[ ]\` with its space, not \`[_]\`.
+
+## Word documents
+
+- \`docs/design.docx\` has uncommitted edits: the diff shows its text, one paragraph
+  per line (\`# Healer\` is a heading), instead of "binary file". No checkboxes on its
+  lines and no expand arrows; the file's own checkbox still stages it whole.
+- History: "Add the design doc" shows the same text diff.
 
 ## Conflicts
 
@@ -490,6 +554,13 @@ commit(
   { 'db/re/item_db.yml': itemDb('45,65') }
 )
 commit('Add leftover script', { 'npc/custom/leftover.txt': leftoverClean })
+commit('Add the design doc', {
+  'docs/design.docx': docx([
+    '# Healer',
+    'Heals for 500 zeny.',
+    'Open all day.',
+  ]),
+})
 git('push', '-q', '-u', 'origin', 'main')
 
 // --- Branches against origin -------------------------------------------------
@@ -591,6 +662,15 @@ write(
 write('db/re/item_db.yml', itemDb('60,80'))
 write('npc/custom/leftover.txt', leftover)
 write('README.md', readme('| Markdown | this table, rendered with Preview |\n'))
+write(
+  'docs/design.docx',
+  docx([
+    '# Healer',
+    'Heals for 400 zeny.',
+    'Open all day.',
+    'Closed on Mondays.',
+  ])
+)
 
 console.log(`Test repository ready at ${repo}`)
 console.log('Add it in the app: File > Add local repository.')

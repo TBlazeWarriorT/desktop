@@ -18,6 +18,7 @@ import { DiffHunk, DiffLineType, DiffLine } from '../../../models/diff'
 import { getOldPathOrDefault } from '../../../lib/get-old-path'
 import { getRathenaHighlightContext } from '../../../lib/rathena/context'
 import { IRathenaHighlightContext } from '../../../lib/rathena/types'
+import { isConvertedDiff } from '../../../lib/git/textconv'
 
 /** The maximum number of bytes we'll process for highlighting. */
 const MaxHighlightContentLength = 1024 * 1024
@@ -115,6 +116,10 @@ export async function getFileContents(
   repo: Repository,
   file: ChangedFile
 ): Promise<IFileContents> {
+  // The diff is converted text: the real contents (a zip, say) match none of its lines.
+  if (isConvertedDiff(file.path)) {
+    return { file, oldContents: [], newContents: [], canBeExpanded: false }
+  }
   const [oldContents, newContents] = await Promise.all([
     getOldFileContent(repo, file).catch(e => {
       log.error('Could not load old contents for syntax highlighting', e)

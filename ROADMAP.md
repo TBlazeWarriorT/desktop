@@ -101,9 +101,11 @@ notes are in `AGENTS.md`.
 14. [ ] **Split a commit** (reverse squash): move hunks/lines of a commit into new
         commits, rebasing what comes after. Situational QoL, so last. Also make it easy
         to run from the command line.
-15. [ ] **Readable diffs for binary formats.** `.docx` first (to analyze: text
-        extraction vs. a rendered comparison, what to do with formatting). A `.zip` as
-        its list of entries is the cheap one; `.pdf` text only.
+15. [ ] **Readable diffs for binary formats**, as git textconv drivers the app passes
+        to its own `git diff` calls (`lib/git/textconv.ts`, converters in
+        `static/common/textconv`, run by the app's exe as Node). Read-only in Changes.
+        - [x] `.docx`: one paragraph per line, headings as `#`. No formatting.
+        - [ ] `.zip` as its list of entries; `.pdf` text only.
 
 ## rAthena syntax
 

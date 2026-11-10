@@ -1,6 +1,7 @@
 import * as Path from 'path'
 
 import { getBlobContents } from './show'
+import { getTextconvArgs } from './textconv'
 
 import { Repository } from '../../models/repository'
 import {
@@ -160,6 +161,7 @@ export async function getBranchMergeBaseDiff(
   latestCommit: string
 ): Promise<IDiff> {
   const args = [
+    ...(await getTextconvArgs()),
     'diff',
     '--merge-base',
     ...(hideWhitespaceInDiff ? ['-w'] : []),
@@ -206,6 +208,7 @@ export async function getCommitRangeDiff(
   const oldestCommitRef = useNullTreeSHA ? NullTreeSHA : `${commits[0]}^`
   const latestCommit = commits.at(-1) ?? '' // can't be undefined since commits.length > 0
   const args = [
+    ...(await getTextconvArgs()),
     'diff',
     oldestCommitRef,
     latestCommit,
@@ -349,6 +352,7 @@ export async function getWorkingDirectoryDiff(
   // `--no-ext-diff` should be provided wherever we invoke `git diff` so that any
   // diff.external program configured by the user is ignored
   const args = [
+    ...(await getTextconvArgs()),
     'diff',
     ...(hideWhitespaceInDiff ? ['-w'] : []),
     '--no-ext-diff',
