@@ -734,6 +734,11 @@
     color: var(--syntax-header-color);
   }
 
+  // Markdown marks task boxes as links: underlined, `[ ]` reads as `[_]`.
+  .cm-m-markdown.cm-link {
+    text-decoration: none;
+  }
+
   .cm-m-cmake {
     &.cm-def {
       color: var(--syntax-atom-color);
