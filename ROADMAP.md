@@ -26,6 +26,7 @@ notes are in `AGENTS.md`.
              still reads them.
 4. [x] **History search** by message, author and SHA.
        - [x] Each result shows the branches that contain it ("main +2", all in the tooltip).
+       - [x] *All branches* with an empty box lists every branch's commits (to cherry-pick).
        - [x] Right Click a result > Show in history: the full list, scrolled to it and
              selected (disabled for commits outside the current branch). Cherry-pick
              accepts the current branch as the target when the commits aren't in it.
@@ -45,6 +46,7 @@ notes are in `AGENTS.md`.
 7. [x] **View whole files**, with the diff's syntax highlighting and line numbers.
        - [x] **File** in the diff's view switcher (Changes: disk; History: that commit).
        - [x] **Files** tab (Ctrl+3): working-directory tree with fuzzy find.
+       - [x] Edit in the Changes diff header (Diff/Preview): opens File in the editor.
        - [x] Right Click a commit → Browse files at this commit.
        - [x] Right Click in the tree: reveal, open, copy path, history, View on GitHub.
        - [x] Back/Forward between visited files and commits: ← → in the header, mouse
@@ -96,6 +98,12 @@ notes are in `AGENTS.md`.
         - [ ] Apply: drop a `.patch` on the window, or a menu entry to pick one;
               `git am` (commits) or `git apply` (plain diff), with the same "Retry
               ignoring whitespace" as cherry-pick when it doesn't apply cleanly.
+14. [ ] **Split a commit** (reverse squash): move hunks/lines of a commit into new
+        commits, rebasing what comes after. Situational QoL, so last. Also make it easy
+        to run from the command line.
+15. [ ] **Readable diffs for binary formats.** `.docx` first (to analyze: text
+        extraction vs. a rendered comparison, what to do with formatting). A `.zip` as
+        its list of entries is the cheap one; `.pdf` text only.
 
 ## rAthena syntax
 

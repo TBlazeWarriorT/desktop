@@ -256,6 +256,7 @@ and nothing reaches GitHub.
   The logo is a relative image.
 - In the Files tab, \`README.md\` has File/Preview in its header, on disk and
   when browsing a commit.
+- Add \`- [ ] task\` to \`README.md\`: the diff shows \`[ ]\` with its space, not \`[_]\`.
 
 ## Conflicts
 
@@ -298,6 +299,7 @@ The search box above the History list; the ⇄ button next to it opens the old
 | first 7 characters of any commit's SHA | that commit first |
 | \`getvariableofinstance\` with *Search code changes* | "Add global functions and the Begi instance", *in code* |
 | \`Raise the heal price\` with *All branches* | the remote-only commits of the pull/* branches |
+| empty box with *All branches* | every commit of every branch, newest first (unticking goes back) |
 
 Each result shows the branches that contain it (\`main +3\`; hover for all). The same
 title on two SHAs in different branches shows two different chips.
@@ -327,7 +329,9 @@ on that file; type in the box to search within them; click the file chip to go b
   header, the mouse side buttons or Alt+Left/Right walk back and forth; opening a new
   file after going back drops the forward ones.
 - Edit: File mode in Changes, or a file in the Files tab (working directory only),
-  has an Edit button. Change \`npc/custom/healer.txt\` and switch files: coming back
+  has an Edit button. In Changes the header has Edit in Diff and Preview too: it
+  switches to File already in the editor. Save is the blue button.
+  Change \`npc/custom/healer.txt\` and switch files: coming back
   reopens the editor with the edits. Save (or Ctrl+S) keeps its line endings; the
   diff updates. Discard throws the edits away. At a commit there is no Edit.
 
