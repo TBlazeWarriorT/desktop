@@ -149,6 +149,7 @@ export class FileEditor extends React.Component<
             </Button>
             <Button
               onClick={this.onSaveAndClose}
+              className="button-component-primary"
               disabled={saving}
               tooltip="Ctrl+S saves without closing"
             >
