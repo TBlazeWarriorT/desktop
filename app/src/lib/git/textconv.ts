@@ -3,8 +3,20 @@ import * as Os from 'os'
 import { readFile, writeFile } from 'fs/promises'
 import { git } from './core'
 
-/** Files whose diff is text converted by the app, so it has no line selection. */
-const converters: Record<string, string> = { '.docx': 'docx.js' }
+/** Extensions whose diff is converted to text (no line selection), by format. */
+const converters: Record<string, string> = {
+  '.docx': 'docx',
+  '.xlsx': 'xlsx',
+  '.xlsm': 'xlsx',
+  '.pptx': 'pptx',
+  '.odt': 'odf',
+  '.ods': 'odf',
+  '.odp': 'odf',
+  '.epub': 'epub',
+  '.zip': 'archive',
+  '.jar': 'archive',
+  '.apk': 'archive',
+}
 
 export const isConvertedDiff = (path: string) =>
   Path.extname(path).toLowerCase() in converters
@@ -30,8 +42,8 @@ let attributesFile: Promise<string> | null = null
 function getAttributesFile() {
   attributesFile ??= (async () => {
     const file = Path.join(Os.tmpdir(), 'github-desktop-fork-attributes')
-    const ours = Object.keys(converters).map(
-      ext => `*${ext} diff=fork-${ext.slice(1)}`
+    const ours = Object.entries(converters).map(
+      ([ext, format]) => `*${ext} diff=fork-${format}`
     )
     await writeFile(file, [...ours, await readUserAttributes()].join('\n'))
     return file
@@ -46,11 +58,10 @@ function getAttributesFile() {
 export async function getTextconvArgs(): Promise<ReadonlyArray<string>> {
   const exe = slash(process.execPath)
   const args = ['-c', `core.attributesFile=${slash(await getAttributesFile())}`]
-  for (const [ext, script] of Object.entries(converters)) {
-    const path = slash(Path.join(__dirname, 'static', 'textconv', script))
-    const driver = `fork-${ext.slice(1)}`
-    const command = `ELECTRON_RUN_AS_NODE=1 '${exe}' '${path}'`
-    args.push('-c', `diff.${driver}.textconv=${command}`)
+  const script = slash(Path.join(__dirname, 'static', 'textconv', 'convert.js'))
+  for (const format of new Set(Object.values(converters))) {
+    const command = `ELECTRON_RUN_AS_NODE=1 '${exe}' '${script}' ${format}`
+    args.push('-c', `diff.fork-${format}.textconv=${command}`)
   }
   return args
 }
