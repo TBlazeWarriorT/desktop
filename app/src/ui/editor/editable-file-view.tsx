@@ -13,6 +13,8 @@ interface IEditableFileViewProps {
   readonly path: string
   /** Reloads the read-only view when this changes. */
   readonly reloadKey?: unknown
+  /** Opens straight in the editor, e.g. from the diff's Edit button. */
+  readonly startEditing?: boolean
 }
 
 interface IEditableFileViewState {
@@ -34,7 +36,7 @@ export class EditableFileView extends React.Component<
   public constructor(props: IEditableFileViewProps) {
     super(props)
     this.state = {
-      editing: hasDraft(props.repository, props.path),
+      editing: !!props.startEditing || hasDraft(props.repository, props.path),
       topLine: 0,
     }
   }

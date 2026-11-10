@@ -6,6 +6,7 @@ import { IDiff, DiffType } from '../../models/diff'
 import { Octicon, iconForStatus } from '../octicons'
 import { mapStatus } from '../../lib/status'
 import { DiffOptions } from './diff-options'
+import { Button } from '../lib/button'
 import {
   ViewMode,
   getAvailableViewModes,
@@ -67,6 +68,9 @@ interface IDiffHeaderProps {
   readonly wholeFile?: boolean
   readonly onWholeFileChanged?: (wholeFile: boolean) => void
 
+  /** Shows an Edit button, e.g. to open the file in the editor from the diff. */
+  readonly onEdit?: () => void
+
   /** Shows the Syntax menu (see SyntaxSelect) for this repository's file. */
   readonly repositoryPath?: string
 }
@@ -82,6 +86,17 @@ export class DiffHeader extends React.Component<IDiffHeaderProps, {}> {
         <PathLabel path={this.props.path} status={this.props.status} />
 
         {this.renderViewModes()}
+        {this.props.onEdit && (
+          <Button
+            className="diff-header-edit"
+            size="small"
+            onClick={this.props.onEdit}
+            tooltip="Edit this file"
+          >
+            <Octicon symbol={octicons.pencil} />
+            Edit
+          </Button>
+        )}
         {this.props.repositoryPath !== undefined && (
           <SyntaxSelect
             repositoryPath={this.props.repositoryPath}

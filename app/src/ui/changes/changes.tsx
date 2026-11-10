@@ -77,6 +77,8 @@ interface IChangesState {
   readonly markdownPreview: boolean
   readonly conflictView: boolean
   readonly wholeFile: boolean
+  /** File mode was entered with Edit, so it opens in the editor. */
+  readonly startEditing: boolean
 }
 
 /** A file with unsaved edits reopens in the editor (conflicts: their own). */
@@ -90,6 +92,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
       markdownPreview: getMarkdownPreview(),
       conflictView: getConflictView(),
       wholeFile: opensInEditor(props),
+      startEditing: false,
     }
   }
 
@@ -99,7 +102,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
     if (prevProps.file.path !== this.props.file.path) {
       const wholeFile = opensInEditor(this.props)
       if (wholeFile !== this.state.wholeFile) {
-        this.setState({ wholeFile })
+        this.setState({ wholeFile, startEditing: false })
       }
     }
   }
@@ -165,6 +168,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
           onConflictViewChanged={this.onConflictViewChanged}
           wholeFile={this.state.wholeFile}
           onWholeFileChanged={this.onWholeFileChanged}
+          onEdit={this.canEdit() ? this.onEdit : undefined}
         />
 
         {this.renderContent()}
@@ -199,6 +203,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
             dispatcher={this.props.dispatcher}
             path={file.path}
             reloadKey={diff}
+            startEditing={this.state.startEditing}
           />
         )
       case 'diff':
@@ -207,7 +212,26 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
   }
 
   private onWholeFileChanged = (wholeFile: boolean) => {
-    this.setState({ wholeFile })
+    this.setState({ wholeFile, startEditing: false })
+  }
+
+  /** Edit is offered from every mode but File, which has its own button. */
+  private canEdit() {
+    const { file } = this.props
+    const modes = getAvailableViewModes(file.path, file.status, {
+      conflicts: true,
+      file: true,
+      preview: true,
+    })
+    return (
+      modes.includes('file') &&
+      getCurrentViewMode(modes, this.state) !== 'file' &&
+      getConflictMarkerCount(file.status) === 0
+    )
+  }
+
+  private onEdit = () => {
+    this.setState({ wholeFile: true, startEditing: true })
   }
 
   private onConflictViewChanged = (conflictView: boolean) => {
