@@ -1,6 +1,7 @@
 import { AppFileStatus, AppFileStatusKind } from '../../models/status'
 import { getConflictMarkerCount } from '../../lib/conflict-markers'
 import { isMarkdownFile } from '../../lib/markdown-files'
+import { isSvgFile } from './svg-preview'
 
 /** The ways a changed file can be shown, in switcher order. */
 export type ViewMode = 'conflicts' | 'diff' | 'preview' | 'file'
@@ -32,7 +33,7 @@ export function getAvailableViewModes(
     modes.push('conflicts')
   }
   modes.push('diff')
-  if (features.preview && isMarkdownFile(path)) {
+  if (features.preview && (isMarkdownFile(path) || isSvgFile(path))) {
     modes.push('preview')
   }
   // A deleted file has nothing left to show in full.

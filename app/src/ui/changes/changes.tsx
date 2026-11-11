@@ -25,6 +25,7 @@ import {
 } from '../diff/conflict-view'
 import { EditableFileView } from '../editor/editable-file-view'
 import { isConvertedDiff } from '../../lib/git/textconv'
+import { SvgPreview, getSvgVersions, isSvgFile } from '../diff/svg-preview'
 import { hasDraft } from '../editor/file-editor'
 import { getConflictMarkerCount } from '../../lib/conflict-markers'
 import { getAvailableViewModes, getCurrentViewMode } from '../diff/view-mode'
@@ -245,6 +246,15 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
   }
 
   private renderMarkdownPreview() {
+    if (isSvgFile(this.props.file.path)) {
+      return (
+        <SvgPreview
+          repository={this.props.repository}
+          versions={getSvgVersions(this.props.file)}
+          reloadKey={this.props.diff}
+        />
+      )
+    }
     return (
       <MarkdownPreview
         repository={this.props.repository}

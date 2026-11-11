@@ -34,6 +34,7 @@ import {
   getPreviewSource,
   setMarkdownPreview,
 } from '../diff/markdown-preview'
+import { SvgPreview, getSvgVersions, isSvgFile } from '../diff/svg-preview'
 import { FileView } from '../diff/file-view'
 import { getAvailableViewModes, getCurrentViewMode } from '../diff/view-mode'
 import { getDotComAPIEndpoint } from '../../lib/api'
@@ -206,13 +207,20 @@ export class SelectedCommits extends React.Component<
       return (
         <div className="diff-container">
           {this.renderDiffHeader()}
-          <MarkdownPreview
-            repository={this.props.repository}
-            path={file.path}
-            source={getPreviewSource(file)}
-            emoji={this.props.emoji}
-            onLinkClicked={this.onMarkdownLinkClicked}
-          />
+          {isSvgFile(file.path) ? (
+            <SvgPreview
+              repository={this.props.repository}
+              versions={getSvgVersions(file)}
+            />
+          ) : (
+            <MarkdownPreview
+              repository={this.props.repository}
+              path={file.path}
+              source={getPreviewSource(file)}
+              emoji={this.props.emoji}
+              onLinkClicked={this.onMarkdownLinkClicked}
+            />
+          )}
         </div>
       )
     }

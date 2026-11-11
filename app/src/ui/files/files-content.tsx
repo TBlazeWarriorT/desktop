@@ -10,6 +10,7 @@ import {
   setMarkdownPreview,
 } from '../diff/markdown-preview'
 import { WholeFileSource } from '../diff/whole-file-lines'
+import { SvgPreview, isSvgFile } from '../diff/svg-preview'
 import { viewModeInfo } from '../diff/diff-header'
 import { ViewModeSwitcher } from '../diff/view-mode-switcher'
 import { PathText } from '../lib/path-text'
@@ -162,7 +163,8 @@ export class FilesContent extends React.Component<
     const source: WholeFileSource =
       commitish === null ? { kind: 'disk' } : { kind: 'commit', commitish }
     const fileReloadKey = commitish === null ? reloadKey : undefined
-    const markdown = isMarkdownFile(path)
+    const svg = isSvgFile(path)
+    const markdown = isMarkdownFile(path) || svg
     // Unsaved edits show up even where Preview would be picked.
     const editing = commitish === null && hasDraft(repository, path)
     const mode: FilesViewMode =
@@ -182,7 +184,13 @@ export class FilesContent extends React.Component<
             />
           )}
         </div>
-        {mode === 'preview' ? (
+        {mode === 'preview' && svg ? (
+          <SvgPreview
+            repository={repository}
+            versions={[{ label: '', path, source }]}
+            reloadKey={fileReloadKey}
+          />
+        ) : mode === 'preview' ? (
           <MarkdownPreview
             repository={repository}
             path={path}
