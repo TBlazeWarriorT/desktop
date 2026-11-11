@@ -107,12 +107,17 @@ notes are in `AGENTS.md`.
         in Changes. No formatting, no ZIP64.
         - [x] `.docx` (paragraphs, headings as `#`), `.xlsx`/`.xlsm` (a line per cell,
               formulas), `.pptx` (per slide), `.odt`/`.ods`/`.odp`, `.epub`.
-        - [x] `.zip`/`.jar`/`.apk`: entries with size and CRC.
+        - [x] `.zip`/`.jar`/`.apk`/`.tar`: entries with size and CRC. `.gz`/`.tgz`: the
+              tar inside, else the text inside, else name, size and CRC.
         - [ ] `.pdf` text (needs a bundled parser such as pdf.js).
+        - [ ] `.rtf` as plain text (it is text today, shown with its markup).
         - [ ] `.ods` repeated cells (`number-columns-repeated`) count as one.
-16. [x] **Audio diffs:** Before/After players with length and size, like the image
-        two-up (`ui/diff/audio-diff.tsx`, `DiffType.Audio`). mp3, wav, ogg/opus, flac,
-        m4a, aac, weba.
+16. [x] **Audio and video diffs:** Before/After players with length, size and video
+        dimensions, like the image two-up (`ui/diff/media-diff.tsx`, `DiffType.Media`).
+        mp3, wav, ogg/opus, flac, m4a, aac, weba; mp4, webm, ogv (mov/mkv when their
+        codecs are H.264/VP8/VP9).
+17. [x] **SVG preview:** Preview in the view switcher draws Before/After as images
+        (`ui/diff/svg-preview.tsx`); the Files tab draws the one version.
 
 ## rAthena syntax
 

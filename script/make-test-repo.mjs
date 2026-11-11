@@ -4,7 +4,7 @@
 import { execFileSync } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
-import { crc32, deflateRawSync } from 'zlib'
+import { crc32, deflateRawSync, gzipSync } from 'zlib'
 import { fileURLToPath } from 'url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -127,6 +127,9 @@ function xlsx(sheet, cells) {
       .join('')}</row></sheetData></worksheet>`,
   })
 }
+
+const svg = shape =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${shape}</svg>\n`
 
 /** Half a second of a sine tone as 16-bit mono PCM .wav. */
 function wav(hz) {
@@ -377,6 +380,11 @@ and nothing reaches GitHub.
 - \`assets/bundle.zip\`: its entries with size and CRC; \`maps/prontera.txt\` changed
   and \`maps/geffen.txt\` is new.
 - \`sound/heal.wav\`: Before and After players (440 Hz, then 660 Hz), length and size.
+  Video (mp4/webm) uses the same players, with width × height.
+- \`assets/icon.svg\`: Preview shows Before (red circle) and After (green square);
+  the Files tab shows it alone. Diff is still the plain text diff.
+- \`logs/server.log.gz\`: the log's own lines (\`+server stopped\`); a binary file
+  inside a .gz shows its name, size and CRC instead, and a .tar.gz its entries.
 - History: "Add docs, assets and sounds" shows the same diffs, as added files.
 
 ## Conflicts
@@ -620,6 +628,8 @@ commit('Add docs, assets and sounds', {
   'docs/prices.xlsx': xlsx('Prices', { A1: 'Heal', B1: 500 }),
   'assets/bundle.zip': zip({ 'maps/prontera.txt': 'prontera v1' }),
   'sound/heal.wav': wav(440),
+  'assets/icon.svg': svg('<circle cx="32" cy="32" r="24" fill="red"/>'),
+  'logs/server.log.gz': gzipSync('server started\n'),
 })
 git('push', '-q', '-u', 'origin', 'main')
 
@@ -737,6 +747,11 @@ write(
   zip({ 'maps/prontera.txt': 'prontera v2', 'maps/geffen.txt': 'geffen' })
 )
 write('sound/heal.wav', wav(660))
+write(
+  'assets/icon.svg',
+  svg('<rect x="8" y="8" width="48" height="48" fill="green"/>')
+)
+write('logs/server.log.gz', gzipSync('server started\nserver stopped\n'))
 
 console.log(`Test repository ready at ${repo}`)
 console.log('Add it in the app: File > Add local repository.')
