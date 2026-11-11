@@ -20,8 +20,8 @@ export enum DiffType {
   LargeText,
   /** Diff that will not be rendered */
   Unrenderable,
-  /** An audio file, played before and after instead of diffed */
-  Audio,
+  /** Audio or video, played before and after instead of diffed */
+  Media,
 }
 
 type LineEnding = 'CR' | 'LF' | 'CRLF'
@@ -87,8 +87,8 @@ export interface IImageDiff {
 }
 
 /** Like {@link IImageDiff}: the old and new versions, as playable data. */
-export interface IAudioDiff {
-  readonly kind: DiffType.Audio
+export interface IMediaDiff {
+  readonly kind: DiffType.Media
   readonly previous?: Image
   readonly current?: Image
 }
@@ -135,4 +135,4 @@ export type IDiff =
   | ISubmoduleDiff
   | ILargeTextDiff
   | IUnrenderableDiff
-  | IAudioDiff
+  | IMediaDiff

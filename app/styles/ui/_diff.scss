@@ -533,6 +533,12 @@
     }
   }
 
+  // Media diffs (ui/diff/media-diff.tsx): keep videos inside their half.
+  video {
+    max-width: 100%;
+    max-height: 60vh;
+  }
+
   .image-diff-summary {
     color: var(--text-secondary-color);
     font-weight: var(--font-weight-semibold);
