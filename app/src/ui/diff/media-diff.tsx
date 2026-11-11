@@ -51,7 +51,7 @@ interface IMediaVersionState {
   readonly error: boolean
 }
 
-class MediaVersion extends React.Component<
+export class MediaVersion extends React.Component<
   IMediaVersionProps,
   IMediaVersionState
 > {
@@ -79,7 +79,7 @@ class MediaVersion extends React.Component<
     }
     return (
       <div className={className}>
-        <div className="image-diff-header">{label}</div>
+        {label && <div className="image-diff-header">{label}</div>}
         {error ? (
           <div>This format or codec can't be played here.</div>
         ) : media.mediaType.startsWith('video/') ? (

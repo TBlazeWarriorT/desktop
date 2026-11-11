@@ -1,6 +1,7 @@
 import * as Path from 'path'
 import * as Os from 'os'
 import { readFile, writeFile } from 'fs/promises'
+import { spawn } from 'child_process'
 import { git } from './core'
 
 /** Extensions whose diff is converted to text (no line selection), by format. */
@@ -25,6 +26,25 @@ export const isConvertedDiff = (path: string) =>
   Path.extname(path).toLowerCase() in converters
 
 const slash = (p: string) => p.replace(/\\/g, '/')
+const script = () => Path.join(__dirname, 'static', 'textconv', 'convert.js')
+
+/** A converted file's text, as its diff shows it, for the whole-file view. */
+export function convertFile(path: string, contents: Buffer): Promise<string> {
+  const format = converters[Path.extname(path).toLowerCase()]
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [script(), format, '-'], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      windowsHide: true,
+    })
+    const out = new Array<Buffer>()
+    child.stdout.on('data', (chunk: Buffer) => out.push(chunk))
+    child.on('error', reject)
+    child.on('close', () => resolve(Buffer.concat(out).toString('utf8')))
+    // The converter may exit before reading it all (a broken file).
+    child.stdin.on('error', () => {})
+    child.stdin.end(contents)
+  })
+}
 
 /** The global attributes git reads when `core.attributesFile` is not overridden. */
 async function readUserAttributes(): Promise<string> {
@@ -61,9 +81,9 @@ function getAttributesFile() {
 export async function getTextconvArgs(): Promise<ReadonlyArray<string>> {
   const exe = slash(process.execPath)
   const args = ['-c', `core.attributesFile=${slash(await getAttributesFile())}`]
-  const script = slash(Path.join(__dirname, 'static', 'textconv', 'convert.js'))
+  const path = slash(script())
   for (const format of new Set(Object.values(converters))) {
-    const command = `ELECTRON_RUN_AS_NODE=1 '${exe}' '${script}' ${format}`
+    const command = `ELECTRON_RUN_AS_NODE=1 '${exe}' '${path}' ${format}`
     args.push('-c', `diff.fork-${format}.textconv=${command}`)
   }
   return args

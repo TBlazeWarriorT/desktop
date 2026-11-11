@@ -1,4 +1,4 @@
-// git textconv run with ELECTRON_RUN_AS_NODE: `convert.js <format> <file>` prints
+// git textconv run with ELECTRON_RUN_AS_NODE: `convert.js <format> <file or ->` prints
 // a document's text (or an archive's entries) so diffs are readable.
 const { readFileSync } = require('fs')
 const { crc32, gunzipSync, inflateRawSync } = require('zlib')
@@ -301,7 +301,7 @@ const formats = {
 
 const [format, file] = process.argv.slice(2)
 try {
-  const lines = formats[format](readFileSync(file))
+  const lines = formats[format](readFileSync(file === '-' ? 0 : file))
   process.stdout.write(lines.join('\n') + '\n')
 } catch (e) {
   process.stdout.write(`(could not read the file: ${e.message})\n`)

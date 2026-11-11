@@ -10,6 +10,10 @@ import {
   loadWholeFile,
   sameLines,
 } from './whole-file-lines'
+import { MediaVersion } from './media-diff'
+
+const sameMedia = (a: IWholeFile | null, b: IWholeFile) =>
+  a?.media !== undefined && a.media.contents === b.media?.contents
 
 interface IFileViewProps {
   readonly repository: Repository
@@ -77,7 +81,9 @@ export class FileView extends React.Component<IFileViewProps, IFileViewState> {
       (isReload &&
         this.highlighted &&
         previous !== null &&
-        sameLines(previous.lines, file.lines))
+        sameLines(previous.lines, file.lines)) ||
+      // Same media: keep the player (and what it's playing) as it is.
+      (isReload && sameMedia(previous, file))
     ) {
       return
     }
@@ -106,10 +112,19 @@ export class FileView extends React.Component<IFileViewProps, IFileViewState> {
           )
         ) : file.binary ? (
           this.renderMessage('Binary file, not shown.')
+        ) : file.media ? (
+          <div className="file-view-media">
+            <MediaVersion className="" label="" media={file.media} />
+          </div>
         ) : (
           <>
             {file.truncated &&
               this.renderMessage('Only the first 1 MB is shown.', true)}
+            {file.converted &&
+              this.renderMessage(
+                'The text inside this file, as its diff shows it. Read-only.',
+                true
+              )}
             <WholeFileLines
               // A new file starts at the top, not at the last one's scroll.
               key={`${this.props.path}|${sourceKey(this.props.source)}`}

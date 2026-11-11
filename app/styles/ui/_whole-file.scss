@@ -55,6 +55,18 @@
     background: var(--box-alt-background-color);
     color: var(--text-secondary-color);
   }
+
+  // Audio/video in File mode (ui/diff/media-diff.tsx), centered.
+  .file-view-media {
+    margin: auto;
+    padding: var(--spacing-double);
+    text-align: center;
+
+    video {
+      max-width: 100%;
+      max-height: 70vh;
+    }
+  }
 }
 
 // Ctrl+F in a whole file or the editor, styled like the diff's

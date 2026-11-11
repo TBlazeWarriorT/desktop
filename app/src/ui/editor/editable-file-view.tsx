@@ -6,6 +6,7 @@ import { Button } from '../lib/button'
 import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 import { FileEditor, hasDraft } from './file-editor'
+import { isReadOnlyFile } from '../../lib/media-files'
 
 interface IEditableFileViewProps {
   readonly repository: Repository
@@ -56,13 +57,15 @@ export class EditableFileView extends React.Component<
     }
     return (
       <div className="file-editor">
-        <div className="file-editor-toolbar">
-          <span className="file-editor-spacer" />
-          <Button onClick={this.onEdit} tooltip="Edit this file">
-            <Octicon symbol={octicons.pencil} />
-            Edit
-          </Button>
-        </div>
+        {!isReadOnlyFile(path) && (
+          <div className="file-editor-toolbar">
+            <span className="file-editor-spacer" />
+            <Button onClick={this.onEdit} tooltip="Edit this file">
+              <Octicon symbol={octicons.pencil} />
+              Edit
+            </Button>
+          </div>
+        )}
         <FileView
           ref={this.fileViewRef}
           initialTopRow={this.state.topLine}

@@ -13,7 +13,11 @@ import { Repository } from '../../models/repository'
 import { ILineTokens, ITokens } from '../../lib/highlighter/types'
 import { highlight } from '../../lib/highlighter/worker'
 import { readPartialFile } from '../../lib/file-system'
-import { getPartialBlobContents } from '../../lib/git/show'
+import { getBlobContents, getPartialBlobContents } from '../../lib/git/show'
+import { readFile } from 'fs/promises'
+import { Image } from '../../models/diff'
+import { convertFile } from '../../lib/git/textconv'
+import { isMediaFile, isReadOnlyFile, mediaTypes } from '../../lib/media-files'
 import { getRathenaHighlightContext } from '../../lib/rathena/context'
 import { syntaxHighlightLine } from './diff-helpers'
 import { DiffSearchInput } from './diff-search-input'
@@ -34,6 +38,49 @@ export interface IWholeFile {
   readonly binary: boolean
   /** Not on disk, or not in that commit. */
   readonly missing: boolean
+  /** The lines are a document's text (see lib/git/textconv.ts), not its bytes. */
+  readonly converted?: boolean
+  /** Audio or video, shown as a player instead of lines. */
+  readonly media?: Image
+}
+
+/** Converters and players need the whole file; past this size it's just binary. */
+const MaxReadOnlyFileSize = 64 * 1024 * 1024
+
+/** Converted documents and media, read in full: their bytes aren't lines. */
+async function loadReadOnlyFile(
+  repository: Repository,
+  path: string,
+  source: WholeFileSource
+): Promise<IWholeFile> {
+  const buffer = await (source.kind === 'disk'
+    ? readFile(Path.join(repository.path, path))
+    : getBlobContents(repository, source.commitish, path)
+  ).catch(() => null)
+  if (buffer === null) {
+    return { lines: [], truncated: false, binary: false, missing: true }
+  } else if (buffer.length > MaxReadOnlyFileSize) {
+    return { lines: [], truncated: false, binary: true, missing: false }
+  }
+  const ext = Path.extname(path).toLowerCase()
+  if (isMediaFile(path)) {
+    const base64 = buffer.toString('base64')
+    // A copy: the Buffer may be a view into a larger, shared ArrayBuffer.
+    const raw = buffer.buffer.slice(
+      buffer.byteOffset,
+      buffer.byteOffset + buffer.length
+    )
+    const media = new Image(raw, base64, mediaTypes[ext], buffer.length)
+    return { lines: [], truncated: false, binary: false, missing: false, media }
+  }
+  const text = await convertFile(path, buffer)
+  return {
+    lines: text.replace(/\n$/, '').split('\n'),
+    truncated: false,
+    binary: false,
+    missing: false,
+    converted: true,
+  }
 }
 
 export async function loadWholeFile(
@@ -41,6 +88,9 @@ export async function loadWholeFile(
   path: string,
   source: WholeFileSource
 ): Promise<IWholeFile> {
+  if (isReadOnlyFile(path)) {
+    return loadReadOnlyFile(repository, path, source)
+  }
   const buffer = await (source.kind === 'disk'
     ? readPartialFile(Path.join(repository.path, path), 0, MaxFileSize)
     : getPartialBlobContents(repository, source.commitish, path, MaxFileSize)

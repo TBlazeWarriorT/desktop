@@ -1,4 +1,5 @@
 import * as Path from 'path'
+import { isConvertedDiff } from './git/textconv'
 
 /** Audio and video the diff plays before and after, by extension. */
 const audio: Record<string, string> = {
@@ -27,3 +28,7 @@ export const mediaTypes: Record<string, string> = { ...audio, ...video }
 
 export const isMediaFile = (path: string) =>
   Path.extname(path).toLowerCase() in mediaTypes
+
+/** Shown read-only in the whole-file view: a player, or a converted document. */
+export const isReadOnlyFile = (path: string) =>
+  isMediaFile(path) || isConvertedDiff(path)

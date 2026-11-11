@@ -25,6 +25,7 @@ import {
 } from '../diff/conflict-view'
 import { EditableFileView } from '../editor/editable-file-view'
 import { isConvertedDiff } from '../../lib/git/textconv'
+import { isReadOnlyFile } from '../../lib/media-files'
 import { SvgPreview, getSvgVersions, isSvgFile } from '../diff/svg-preview'
 import { hasDraft } from '../editor/file-editor'
 import { getConflictMarkerCount } from '../../lib/conflict-markers'
@@ -232,7 +233,8 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
     return (
       modes.includes('file') &&
       getCurrentViewMode(modes, this.state) !== 'file' &&
-      getConflictMarkerCount(file.status) === 0
+      getConflictMarkerCount(file.status) === 0 &&
+      !isReadOnlyFile(file.path)
     )
   }
 
