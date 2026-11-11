@@ -16,6 +16,9 @@ const converters: Record<string, string> = {
   '.zip': 'archive',
   '.jar': 'archive',
   '.apk': 'archive',
+  '.tar': 'tar',
+  '.gz': 'gzip',
+  '.tgz': 'gzip',
 }
 
 export const isConvertedDiff = (path: string) =>

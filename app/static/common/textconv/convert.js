@@ -1,7 +1,7 @@
 // git textconv run with ELECTRON_RUN_AS_NODE: `convert.js <format> <file>` prints
 // a document's text (or an archive's entries) so diffs are readable.
 const { readFileSync } = require('fs')
-const { inflateRawSync } = require('zlib')
+const { crc32, gunzipSync, inflateRawSync } = require('zlib')
 
 /** The entries of a zip (no ZIP64), each read on demand. */
 function readZip(zip) {
@@ -229,16 +229,79 @@ function archive(zip) {
   return [...zip.values()]
     .filter(e => !e.name.endsWith('/'))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-    .map(
-      e => `${e.name}  ${e.size} bytes  crc ${e.crc.toString(16).padStart(8, '0')}`
-    )
+    .map(e => entryLine(e.name, e.size, e.crc))
 }
 
-const formats = { docx, xlsx, pptx, odf, epub, archive }
+const entryLine = (name, size, crc) =>
+  `${name}  ${size} bytes  crc ${crc.toString(16).padStart(8, '0')}`
+
+/** A tar's files (ustar, GNU long names and pax paths), sorted like `archive`. */
+function tar(buffer) {
+  const lines = []
+  let longName = null
+  for (let p = 0; p + 512 <= buffer.length; ) {
+    const header = buffer.subarray(p, p + 512)
+    if (header.every(b => b === 0)) {
+      break
+    }
+    const field = (at, length) =>
+      header.toString('utf8', at, at + length).replace(/\0.*$/s, '')
+    const size = parseInt(field(124, 12).trim() || '0', 8)
+    const type = field(156, 1)
+    const data = buffer.subarray(p + 512, p + 512 + size)
+    p += 512 + Math.ceil(size / 512) * 512
+    if (type === 'L') {
+      longName = data.toString('utf8').replace(/\0.*$/s, '')
+      continue
+    } else if (type === 'x') {
+      longName = /(?:^|\n)\d+ path=([^\n]*)/.exec(data.toString('utf8'))?.[1]
+      continue
+    }
+    const prefix = field(257, 6).startsWith('ustar') ? field(345, 155) : ''
+    const name = longName ?? (prefix ? `${prefix}/` : '') + field(0, 100)
+    longName = null
+    if (type === '0' || type === '' || type === '7') {
+      lines.push(entryLine(name, size, crc32(data)))
+    }
+  }
+  return lines.sort()
+}
+
+/** A .gz: the tar or text inside it, else the compressed file's name, size and CRC. */
+function gzip(buffer) {
+  const data = gunzipSync(buffer)
+  if (data.toString('latin1', 257, 262) === 'ustar') {
+    return tar(data)
+  }
+  // Same rule git uses for binary: a NUL in the first 8000 bytes.
+  if (!data.subarray(0, 8000).includes(0)) {
+    return data.toString('utf8').replace(/\r?\n$/, '').split(/\r?\n/)
+  }
+  // FNAME (flag 8) holds the original name, after any FEXTRA field.
+  let name = '(compressed file)'
+  if (buffer[3] & 8) {
+    const at = 10 + (buffer[3] & 4 ? 2 + buffer.readUInt16LE(10) : 0)
+    const end = buffer.indexOf(0, at)
+    name = buffer.toString('latin1', at, end)
+  }
+  return [entryLine(name, data.length, crc32(data))]
+}
+
+const zipped = convert => buffer => convert(readZip(buffer))
+const formats = {
+  docx: zipped(docx),
+  xlsx: zipped(xlsx),
+  pptx: zipped(pptx),
+  odf: zipped(odf),
+  epub: zipped(epub),
+  archive: zipped(archive),
+  tar,
+  gzip,
+}
 
 const [format, file] = process.argv.slice(2)
 try {
-  const lines = formats[format](readZip(readFileSync(file)))
+  const lines = formats[format](readFileSync(file))
   process.stdout.write(lines.join('\n') + '\n')
 } catch (e) {
   process.stdout.write(`(could not read the file: ${e.message})\n`)
