@@ -386,6 +386,10 @@ and nothing reaches GitHub.
 - \`logs/server.log.gz\`: the log's own lines (\`+server stopped\`); a binary file
   inside a .gz shows its name, size and CRC instead, and a .tar.gz its entries.
 - History: "Add docs, assets and sounds" shows the same diffs, as added files.
+- File mode (and the Files tab) on any of them: the converted text with a
+  "Read-only" banner, or one player for \`sound/heal.wav\`. No Edit button, neither
+  there nor in the Changes header. Alt+Tab away and back while it plays: it keeps
+  playing.
 
 ## Conflicts
 

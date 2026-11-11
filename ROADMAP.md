@@ -118,6 +118,10 @@ notes are in `AGENTS.md`.
         codecs are H.264/VP8/VP9).
 17. [x] **SVG preview:** Preview in the view switcher draws Before/After as images
         (`ui/diff/svg-preview.tsx`); the Files tab draws the one version.
+18. [x] **Whole-file view of 15 and 16:** File mode and the Files tab show the
+        converted text (read-only banner, ~80-200 ms per file) or one player; no Edit.
+        Up to 64 MB (`loadReadOnlyFile` in `ui/diff/whole-file-lines.tsx`).
+        - [ ] Cap media size in diffs too (both versions load in full today).
 
 ## rAthena syntax
 
