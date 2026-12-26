@@ -24,6 +24,7 @@ import {
 
 import {
   getWorkingDirectoryDiff,
+  getCommitDiff,
   getWorkingDirectoryImage,
   getBlobImage,
   getBinaryPaths,
@@ -47,6 +48,33 @@ async function getTextDiff(
 }
 
 describe('git/diff', () => {
+  it('shows a small README patch with long lines in Changes and History', async t => {
+    const repo = await setupEmptyRepository(t)
+    const file = new WorkingDirectoryFileChange(
+      'README.md',
+      { kind: AppFileStatusKind.Modified },
+      DiffSelection.fromInitialSelection(DiffSelectionType.All)
+    )
+    const commit = (length: number) =>
+      makeCommit(repo, {
+        entries: [{ path: file.path, contents: 'a'.repeat(length) + '\n' }],
+      })
+    await commit(6121)
+    await commit(6575)
+    assert.equal((await getCommitDiff(repo, file, 'HEAD')).kind, DiffType.Text)
+
+    const current = async (contents: string) => {
+      await writeFile(join(repo.path, file.path), contents)
+      return (await getWorkingDirectoryDiff(repo, file)).kind
+    }
+    assert.equal(await current('b'.repeat(32768) + '\n'), DiffType.Text)
+    assert.equal(await current('b'.repeat(32769) + '\n'), DiffType.LargeText)
+    assert.equal(
+      await current(('b'.repeat(6000) + '\n').repeat(24)),
+      DiffType.LargeText
+    )
+  })
+
   describe('getWorkingDirectoryImage', () => {
     it('retrieves valid image for new file', async t => {
       const testRepoPath = await setupFixtureRepository(

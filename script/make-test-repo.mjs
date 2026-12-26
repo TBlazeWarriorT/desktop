@@ -371,6 +371,13 @@ and nothing reaches GitHub.
   when browsing a commit.
 - Add \`- [ ] task\` to \`README.md\`: the diff shows \`[ ]\` with its space, not \`[_]\`.
 
+## Small changes in large files
+
+- In Changes, open \`large.js\`. Its last line (over 6,000 characters, past
+  the first MiB) opens automatically. With syntax highlighting enabled, check
+  that both versions show a colored keyword and string. Commit just that file
+  and check the same diff in History.
+
 ## Documents, archives and audio
 
 - \`docs/design.docx\` has uncommitted edits: the diff shows its text, one paragraph
@@ -634,7 +641,11 @@ commit(
   { 'db/re/item_db.yml': itemDb('45,65') }
 )
 commit('Add leftover script', { 'npc/custom/leftover.txt': leftoverClean })
+const largeJS = value =>
+  ('// ' + 'x'.repeat(100) + '\n').repeat(11000) +
+  `const message = "${value.repeat(6100)}"\n`
 commit('Add docs, assets and sounds', {
+  'large.js': largeJS('a'),
   'docs/design.docx': docx([
     '# Healer',
     'Heals for 500 zeny.',
@@ -737,6 +748,7 @@ stash('main', '', {
 write('npc/other/functions.txt', functions.replace('240000', '60000'))
 git('stash', 'push', '-q', '-m', 'Experiment from the terminal')
 stash('main', 'Cheaper heal idea', { 'npc/custom/healer.txt': healer(100) })
+write('large.js', largeJS('b'))
 write(
   'npc/custom/healer.txt',
   healer(450).replace(

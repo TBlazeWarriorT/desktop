@@ -6,7 +6,7 @@ import { assertNever } from '../../../lib/fatal-error'
 import { getPartialBlobContents } from '../../../lib/git/show'
 import { readPartialFile } from '../../../lib/file-system'
 import { highlight } from '../../../lib/highlighter/worker'
-import { ITokens } from '../../../lib/highlighter/types'
+import { IHighlightFragment, ITokens } from '../../../lib/highlighter/types'
 
 import {
   CommittedFileChange,
@@ -33,6 +33,7 @@ export const MaxDiffExpansionNewContentLength = MaxHighlightContentLength - 1
 type ChangedFile = WorkingDirectoryFileChange | CommittedFileChange
 
 interface ILineFilters {
+  readonly hunks: ReadonlyArray<DiffHunk>
   readonly oldLineFilter: Array<number>
   readonly newLineFilter: Array<number>
 }
@@ -41,6 +42,8 @@ export interface IFileContents {
   readonly file: ChangedFile
   readonly oldContents: ReadonlyArray<string>
   readonly newContents: ReadonlyArray<string>
+  readonly oldTruncated?: boolean
+  readonly newTruncated?: boolean
   readonly canBeExpanded: boolean
   /** Set when the repository is an rAthena server. */
   readonly rathena?: IRathenaHighlightContext
@@ -139,6 +142,10 @@ export async function getFileContents(
     repositoryPath: repo.path,
     oldContents: oldContents?.toString('utf8').split(/\r?\n/) ?? [],
     newContents: newContents?.toString('utf8').split(/\r?\n/) ?? [],
+    oldTruncated:
+      oldContents !== null && oldContents.length >= MaxHighlightContentLength,
+    newTruncated:
+      newContents !== null && newContents.length >= MaxHighlightContentLength,
     canBeExpanded:
       newContents !== null &&
       newContents.length <= MaxDiffExpansionNewContentLength,
@@ -192,7 +199,48 @@ export function getLineFilters(hunks: ReadonlyArray<DiffHunk>): ILineFilters {
     }
   }
 
-  return { oldLineFilter, newLineFilter }
+  return { oldLineFilter, newLineFilter, hunks }
+}
+
+/** Rebuild just this side of each distant hunk, including its context lines. */
+export function getHighlightFragments(
+  hunks: ReadonlyArray<DiffHunk>,
+  side: 'oldLineNumber' | 'newLineNumber',
+  prefixLength: number
+): ReadonlyArray<IHighlightFragment> {
+  const fragments = new Array<IHighlightFragment>()
+  // The last line of the prefix may have been cut in half. Limit the extra
+  // text sent to each worker even when a huge patch is opened manually.
+  let remaining = 128 * 1024
+  for (const hunk of hunks) {
+    const { header } = hunk
+    const start =
+      side === 'oldLineNumber' ? header.oldStartLine : header.newStartLine
+    const count =
+      side === 'oldLineNumber' ? header.oldLineCount : header.newLineCount
+    if (count === 0 || start + count - 1 < prefixLength) {
+      continue
+    }
+    const lines = new Array<string>()
+    for (const line of hunk.lines) {
+      const lineNumber = line[side]
+      if (lineNumber === null || lineNumber < prefixLength) {
+        continue
+      }
+      remaining -= Buffer.byteLength(line.text)
+      if (remaining < 0) {
+        break
+      }
+      lines.push(line.content.replace(/\r$/, ''))
+    }
+    if (lines.length > 0) {
+      fragments.push({ start: Math.max(start, prefixLength) - 1, lines })
+    }
+    if (remaining < 0) {
+      break
+    }
+  }
+  return fragments
 }
 
 const syntaxFor = (contents: IFileContents, path: string) =>
@@ -220,6 +268,13 @@ export async function highlightContents(
           lineFilters.oldLineFilter,
           {
             path: oldPath,
+            fragments: contents.oldTruncated
+              ? getHighlightFragments(
+                  lineFilters.hunks,
+                  'oldLineNumber',
+                  oldContents.length
+                )
+              : undefined,
             rathena: contents.rathena,
             syntax: syntaxFor(contents, oldPath),
           }
@@ -237,6 +292,13 @@ export async function highlightContents(
           lineFilters.newLineFilter,
           {
             path: file.path,
+            fragments: contents.newTruncated
+              ? getHighlightFragments(
+                  lineFilters.hunks,
+                  'newLineNumber',
+                  newContents.length
+                )
+              : undefined,
             rathena: contents.rathena,
             syntax: syntaxFor(contents, file.path),
           }

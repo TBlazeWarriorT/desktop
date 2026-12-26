@@ -33,6 +33,12 @@ export interface ITokens {
   [line: number]: ILineTokens
 }
 
+/** One contiguous excerpt from a diff, indexed from zero in the source file. */
+export interface IHighlightFragment {
+  readonly start: number
+  readonly lines: ReadonlyArray<string>
+}
+
 /**
  * Represents a request to detect the language and highlight
  * the contents provided.
@@ -61,6 +67,9 @@ export interface IHighlightRequest {
    * The actual content lines which is to be used for highlighting.
    */
   readonly contentLines: ReadonlyArray<string>
+
+  /** Diff hunks beyond a truncated file prefix, each with its own lexer state. */
+  readonly fragments?: ReadonlyArray<IHighlightFragment>
 
   /**
    * An optional filter of lines which needs to be tokenized.

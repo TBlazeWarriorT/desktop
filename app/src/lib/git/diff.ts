@@ -56,10 +56,9 @@ const MaxDiffBufferSize = 70e6 // 70MB in decimal
  */
 const MaxReasonableDiffSize = MaxDiffBufferSize / 16 // ~4.375MB in decimal
 
-/**
- * The longest line length we should try to display. If a diff has a line longer
- * than this, we probably shouldn't attempt it
- */
+/** Allow long prose lines when the entire patch is small. */
+const SmallPatchBytes = 128 * 1024
+const MaxSmallPatchLineLength = 32 * 1024
 const MaxCharactersPerLine = 5000
 
 /**
@@ -78,10 +77,15 @@ function isBufferTooLarge(buffer: Buffer) {
 }
 
 /** Is the diff too large for us to reasonably represent? */
-function isDiffTooLarge(diff: IRawDiff) {
+function isDiffTooLarge(diff: IRawDiff, patchBytes: number) {
   for (const hunk of diff.hunks) {
     for (const line of hunk.lines) {
-      if (line.text.length > MaxCharactersPerLine) {
+      if (line.text.length <= MaxCharactersPerLine) {
+        continue
+      }
+      // Exclude Git's one-character prefix and the CR of a CRLF line.
+      const length = line.text.length - (line.text.endsWith('\r') ? 2 : 1)
+      if (patchBytes > SmallPatchBytes || length > MaxSmallPatchLineLength) {
         return true
       }
     }
@@ -527,7 +531,7 @@ export async function getResolutionDiff(
 
     const diff = diffFromRawDiffOutput(stdout)
 
-    if (isDiffTooLarge(diff)) {
+    if (isDiffTooLarge(diff, stdout.length)) {
       return {
         diff: {
           kind: DiffType.LargeText,
@@ -886,7 +890,7 @@ async function buildDiff(
 
   const diff = diffFromRawDiffOutput(buffer)
 
-  if (isBufferTooLarge(buffer) || isDiffTooLarge(diff)) {
+  if (isBufferTooLarge(buffer) || isDiffTooLarge(diff, buffer.length)) {
     // we don't want to render by default
     // but we keep it as an option by
     // passing in text and hunks

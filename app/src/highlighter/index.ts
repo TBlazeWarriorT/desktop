@@ -748,65 +748,92 @@ onmessage = async (ev: MessageEvent<IHighlightRequest>) => {
       ? new Set<number>(request.lines)
       : null
 
-  // If we've got a set of requested lines we can keep track of the maximum
-  // line we need so that we can bail immediately when we've reached it.
-  const maxLine = lineFilter ? Math.max(...lineFilter) : null
-
-  const lines = request.contentLines.concat()
-  const state: any = mode.startState ? mode.startState() : null
-
   const tokens: ITokens = {}
   // Tabs are syntax in rAthena files: drawn as arrows (see markTabs).
   const showTabs = getModeName(mode)?.startsWith('rathena') === true
 
-  for (const [ix, line] of lines.entries()) {
-    // No need to continue after the max line
-    if (maxLine !== null && ix > maxLine) {
-      break
-    }
-
-    // For stateless modes we can optimize by only running
-    // the tokenizer over lines we care about.
-    if (lineFilter && !state) {
-      if (!lineFilter.has(ix)) {
-        continue
-      }
-    }
-
-    if (!line.length) {
-      if (mode.blankLine) {
-        mode.blankLine(state)
+  // Detect the language once from the file prefix, but never continue a
+  // string or comment across a gap in the patch.
+  const highlightBlock = (lines: string[], start: number, maxLine: number) => {
+    const state: any = mode.startState ? mode.startState() : null
+    for (const [index, line] of lines.entries()) {
+      const ix = start + index
+      // No need to continue after the max line
+      if (ix > maxLine) {
+        break
       }
 
-      continue
-    }
-
-    const lineCtx = {
-      lines,
-      line: ix,
-      lookAhead: (n: number) => lines[ix + n],
-    }
-    const lineStream = new StringStream(line, tabSize, lineCtx)
-
-    while (!lineStream.eol()) {
-      const token = readToken(mode, lineStream, state, addModeClass)
-
-      if (token && (!lineFilter || lineFilter.has(ix))) {
-        tokens[ix] = tokens[ix] || {}
-        tokens[ix][lineStream.start] = {
-          length: lineStream.pos - lineStream.start,
-          token,
+      // For stateless modes we can optimize by only running
+      // the tokenizer over lines we care about.
+      if (lineFilter && !state) {
+        if (!lineFilter.has(ix)) {
+          continue
         }
       }
 
-      lineStream.start = lineStream.pos
-    }
+      if (!line.length) {
+        if (mode.blankLine) {
+          mode.blankLine(state)
+        }
 
-    if (showTabs && (!lineFilter || lineFilter.has(ix))) {
-      const marked = markTabs(line, tokens[ix])
-      if (marked !== undefined) {
-        tokens[ix] = marked
+        continue
       }
+
+      const lineCtx = {
+        lines,
+        line: index,
+        lookAhead: (n: number) => lines[index + n],
+      }
+      const lineStream = new StringStream(line, tabSize, lineCtx)
+
+      while (!lineStream.eol()) {
+        const token = readToken(mode, lineStream, state, addModeClass)
+
+        if (token && (!lineFilter || lineFilter.has(ix))) {
+          tokens[ix] = tokens[ix] || {}
+          tokens[ix][lineStream.start] = {
+            length: lineStream.pos - lineStream.start,
+            token,
+          }
+        }
+
+        lineStream.start = lineStream.pos
+      }
+
+      if (showTabs && (!lineFilter || lineFilter.has(ix))) {
+        const marked = markTabs(line, tokens[ix])
+        if (marked !== undefined) {
+          tokens[ix] = marked
+        }
+      }
+    }
+  }
+
+  const prefix = request.contentLines.concat()
+  const fragments = request.fragments ?? []
+  const first = fragments[0]
+  if (first?.start === prefix.length - 1) {
+    // The first hunk completes the final (possibly partial) line of the prefix.
+    prefix.pop()
+    for (const line of first.lines) {
+      prefix.push(line)
+    }
+  }
+
+  let last = lineFilter === null ? prefix.length - 1 : -1
+  if (lineFilter !== null) {
+    for (const ix of lineFilter) {
+      if (ix < prefix.length && ix > last) {
+        last = ix
+      }
+    }
+  }
+  if (last >= 0) {
+    highlightBlock(prefix, 0, last)
+  }
+  for (const fragment of fragments) {
+    if (fragment.start >= prefix.length) {
+      highlightBlock(fragment.lines.concat(), fragment.start, Infinity)
     }
   }
 

@@ -34,7 +34,10 @@ export function highlight(
   extension: string,
   tabSize: number,
   lines: Array<number>,
-  context: Pick<IHighlightRequest, 'path' | 'rathena' | 'syntax'> = {}
+  context: Pick<
+    IHighlightRequest,
+    'path' | 'rathena' | 'syntax' | 'fragments'
+  > = {}
 ): Promise<ITokens> {
   // Bail early if there's no content to highlight or if we don't
   // need any lines from this file.

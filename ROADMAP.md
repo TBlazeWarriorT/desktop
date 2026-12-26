@@ -126,6 +126,11 @@ notes are in `AGENTS.md`.
         Up to 64 MB (`loadReadOnlyFile` in `ui/diff/whole-file-lines.tsx`).
         - [ ] Cap media size in diffs too (both versions load in full today).
 
+19. [x] **Small changes in large files.** Automatically display lines up to 32,768
+        characters in patches up to 128 KiB. Highlight distant hunks using up to
+        128 KiB of patch text per side beyond the 1 MiB file prefix. A multiline
+        string or comment starting in omitted context may be colored incorrectly.
+
 ## rAthena syntax
 
 - [x] Labels where they are used: after goto/callsub/jump_zero, menu's label slots,
