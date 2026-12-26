@@ -74,6 +74,7 @@ export const renderUnmergedFile: React.FunctionComponent<{
   /** name of the resolved external editor */
   readonly resolvedExternalEditor: string | null
   readonly openFileInExternalEditor: (path: string) => void
+  readonly onResolveHere: () => void
   readonly dispatcher: Dispatcher
   readonly isFileResolutionOptionsMenuOpen: boolean
   readonly setIsFileResolutionOptionsMenuOpen: (
@@ -92,6 +93,7 @@ export const renderUnmergedFile: React.FunctionComponent<{
       resolvedExternalEditor: props.resolvedExternalEditor,
       onOpenEditorClick: () =>
         props.openFileInExternalEditor(join(props.repository.path, props.path)),
+      onResolveHere: props.onResolveHere,
       repository: props.repository,
       dispatcher: props.dispatcher,
       ourBranch: props.ourBranch,
@@ -259,6 +261,7 @@ const renderConflictedFileWithConflictMarkers: React.FunctionComponent<{
   readonly status: ConflictsWithMarkers
   readonly resolvedExternalEditor: string | null
   readonly onOpenEditorClick: () => void
+  readonly onResolveHere: () => void
   readonly repository: Repository
   readonly dispatcher: Dispatcher
   readonly ourBranch?: string
@@ -309,6 +312,13 @@ const renderConflictedFileWithConflictMarkers: React.FunctionComponent<{
         <div className="file-conflicts-status">{message}</div>
       </div>
       <div className="action-buttons">
+        <Button
+          className="small-button resolve-here"
+          onClick={props.onResolveHere}
+          tooltip={`Resolve conflicts in ${props.path} in the built-in editor`}
+        >
+          Resolve here
+        </Button>
         <Button
           onClick={props.onOpenEditorClick}
           disabled={disabled}

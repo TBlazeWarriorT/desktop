@@ -49,7 +49,7 @@ interface IConflictViewState {
   /** The merge editor instead of the read-only view. */
   readonly editing: boolean
   /** The line on top, carried between the viewer and the editor. */
-  readonly topLine: number
+  readonly topLine: number | undefined
 }
 
 /**
@@ -192,7 +192,7 @@ export class ConflictView extends React.Component<
           // A new file starts at the top, not at the last one's scroll.
           key={this.props.file.path}
           ref={this.linesRef}
-          initialTopRow={this.state.topLine}
+          initialTopRow={this.state.topLine ?? 0}
           lines={lines}
           tokens={this.state.tokens}
           rowClassName={this.rowClassName}
@@ -225,6 +225,11 @@ export class ConflictView extends React.Component<
   }
 
   private isMarker = (index: number) => this.state.kinds[index] === 'marker'
+
+  /** Open from the conflicts dialog, starting at the first unresolved block. */
+  public openEditor() {
+    this.setState({ editing: true, topLine: undefined })
+  }
 
   private onEdit = () => {
     const topLine = this.linesRef.current?.getTopRow() ?? 0

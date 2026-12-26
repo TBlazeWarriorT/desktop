@@ -32,7 +32,7 @@ interface IFileEditorProps {
     getView: () => EditorView | null
   ) => React.ReactNode
   /** 0-based line to show at the top when opened. */
-  readonly initialTopLine?: number
+  readonly initialTopLine?: number | ((text: string) => number)
   /** Back to the read-only view (after Save, Discard or Close), at this line. */
   readonly onClose: (topLine: number | null) => void
 }
@@ -44,6 +44,7 @@ interface ILoadedFile {
   readonly eol: '\n' | '\r\n'
   /** What the editor starts from: the draft, else the file. */
   readonly initialText: string
+  readonly initialTopLine?: number
 }
 
 interface IFileEditorState {
@@ -102,6 +103,10 @@ export class FileEditor extends React.Component<
         diskText,
         eol: raw.includes('\r\n') ? '\r\n' : '\n',
         initialText,
+        initialTopLine:
+          typeof this.props.initialTopLine === 'function'
+            ? this.props.initialTopLine(initialText)
+            : this.props.initialTopLine,
       },
       text: initialText,
     })
@@ -117,7 +122,7 @@ export class FileEditor extends React.Component<
         ) : file === null ? null : (
           <CodeEditor
             ref={this.editorRef}
-            initialTopLine={this.props.initialTopLine}
+            initialTopLine={file.initialTopLine}
             repository={this.props.repository}
             path={this.props.path}
             text={file.initialText}

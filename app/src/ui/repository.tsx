@@ -632,6 +632,7 @@ export class RepositoryView extends React.Component<
       return (
         <Changes
           repository={this.props.repository}
+          openConflictEditor={selection.openConflictEditor}
           emoji={this.props.emoji}
           dispatcher={this.props.dispatcher}
           file={selectedFile}

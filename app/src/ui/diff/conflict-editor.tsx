@@ -28,6 +28,9 @@ const choices: ReadonlyArray<[ConflictChoice, string]> = [
 
 const shortLabel = (label: string) => (label.length > 0 ? ` (${label})` : '')
 
+const firstConflictLine = (text: string) =>
+  Math.max(0, (findConflicts(text.split('\n'))[0]?.start ?? 0) - 3)
+
 /** Replaces block `index` (markers included) with the chosen side(s). */
 function applyChoice(view: EditorView, index: number, choice: ConflictChoice) {
   const doc = view.state.doc
@@ -153,7 +156,7 @@ export class ConflictEditor extends React.Component<IConflictEditorProps> {
         path={this.props.path}
         extensions={conflictField}
         renderStatus={this.renderStatus}
-        initialTopLine={this.props.initialTopLine}
+        initialTopLine={this.props.initialTopLine ?? firstConflictLine}
         onClose={this.props.onClose}
       />
     )

@@ -68,7 +68,8 @@ notes are in `AGENTS.md`.
         Incoming / Both / Both, incoming first, and the file is editable (CodeMirror 6,
         `ui/editor/code-editor.tsx`, highlighted by our worker). Ctrl+S keeps the line
         endings; unsaved edits survive switching files.
-        - [ ] "Resolve here" next to "Open in editor" in the conflicts dialog.
+        - [x] "Resolve here" next to "Open in editor" in the conflicts dialog.
+              Opens Changes at the first remaining conflict and keeps the operation banner.
         - [ ] Pop-out window.
         - [ ] Three-pane layout (current | incoming over the result), if inline falls short.
         - [x] "Retry ignoring whitespace" in the conflicts dialog of cherry-pick and merge:

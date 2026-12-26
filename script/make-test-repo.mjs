@@ -397,7 +397,9 @@ and nothing reaches GitHub.
   in it: alert icon in Changes, Conflicts/Diff toggle, "Conflict 1 of 2", ↑↓.
   The second block is diff3 style (with the original version).
 - A real merge conflict: Branch > Merge into current branch > \`merge-me-conflict\`.
-  Abort it afterwards (or rebuild the repo).
+  Pick Diff, reopen the dialog from the banner and click Resolve here. Changes
+  opens the built-in editor on the conflicted file, even from History. The banner
+  still reopens the dialog. Abort it afterwards (or rebuild the repo).
 - Merge editor: in Conflicts, Edit. Each block has Current / Incoming / Both /
   Both, incoming first above it; anything can be typed too (Alt+↑/↓ moves lines,
   Ctrl+F searches, Ctrl+Z undoes). Switch files and back: unsaved edits are still

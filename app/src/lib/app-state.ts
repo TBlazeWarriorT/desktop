@@ -808,6 +808,8 @@ export enum ChangesSelectionKind {
 
 export type ChangesWorkingDirectorySelection = {
   readonly kind: ChangesSelectionKind.WorkingDirectory
+  /** This selection came from Resolve here in the conflicts dialog. */
+  readonly openConflictEditor?: { readonly path: string }
 
   /**
    * The ID of the selected files. The files themselves can be looked up in

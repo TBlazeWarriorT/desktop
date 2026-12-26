@@ -3520,10 +3520,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
    */
   public async _selectWorkingDirectoryFiles(
     repository: Repository,
-    files?: ReadonlyArray<WorkingDirectoryFileChange>
+    files?: ReadonlyArray<WorkingDirectoryFileChange>,
+    openConflictEditor = false
   ): Promise<void> {
     this.repositoryStateCache.updateChangesState(repository, state =>
-      selectWorkingDirectoryFiles(state, files)
+      selectWorkingDirectoryFiles(state, files, openConflictEditor)
     )
 
     this.updateMenuLabelsForSelectedRepository()

@@ -447,6 +447,23 @@ export class Dispatcher {
     return this.appStore._selectWorkingDirectoryFiles(repository, selectedFiles)
   }
 
+  /** Opens the selected conflict in Changes, keeping the operation in progress. */
+  public async openConflictEditor(
+    repository: Repository,
+    file: WorkingDirectoryFileChange
+  ) {
+    if (
+      this.repositoryStateManager.get(repository).selectedSection !==
+      RepositorySectionTab.Changes
+    ) {
+      await this.changeRepositorySection(
+        repository,
+        RepositorySectionTab.Changes
+      )
+    }
+    await this.appStore._selectWorkingDirectoryFiles(repository, [file], true)
+  }
+
   /**
    * Changes the selection in the changes view to the stash entry view and
    * optionally selects a particular file from the current stash entry.

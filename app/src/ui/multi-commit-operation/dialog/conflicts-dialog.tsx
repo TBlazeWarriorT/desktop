@@ -233,6 +233,11 @@ export class ConflictsDialog extends React.Component<
               status: f.status,
               resolvedExternalEditor: this.props.resolvedExternalEditor,
               openFileInExternalEditor: this.props.openFileInExternalEditor,
+              onResolveHere: () => {
+                const { dispatcher, repository, onDismissed } = this.props
+                onDismissed()
+                dispatcher.openConflictEditor(repository, f)
+              },
               repository: this.props.repository,
               dispatcher: this.props.dispatcher,
               manualResolution: this.props.manualResolutions.get(f.path),

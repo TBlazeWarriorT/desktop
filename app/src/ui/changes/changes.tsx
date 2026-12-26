@@ -35,6 +35,7 @@ interface IChangesProps {
   readonly repository: Repository
   readonly emoji: Map<string, Emoji>
   readonly file: WorkingDirectoryFileChange
+  readonly openConflictEditor?: { readonly path: string }
   readonly diff: IDiff | null
   readonly dispatcher: Dispatcher
   readonly imageDiffType: ImageDiffType
@@ -89,17 +90,38 @@ const opensInEditor = ({ repository, file }: IChangesProps) =>
   hasDraft(repository, file.path) && getConflictMarkerCount(file.status) === 0
 
 export class Changes extends React.Component<IChangesProps, IChangesState> {
+  private readonly conflicts = React.createRef<ConflictView>()
+
   public constructor(props: IChangesProps) {
     super(props)
     this.state = {
       markdownPreview: getMarkdownPreview(),
-      conflictView: getConflictView(),
+      conflictView: props.openConflictEditor !== undefined || getConflictView(),
       wholeFile: opensInEditor(props),
       startEditing: false,
     }
   }
 
+  public componentDidMount() {
+    if (this.props.openConflictEditor !== undefined) {
+      this.conflicts.current?.openEditor()
+    }
+  }
+
   public componentDidUpdate(prevProps: IChangesProps) {
+    const { openConflictEditor, file } = this.props
+    if (
+      openConflictEditor !== prevProps.openConflictEditor &&
+      openConflictEditor?.path === file.path
+    ) {
+      // Override the current view just for this jump, including when the
+      // requested file is already selected in Diff or File.
+      this.setState(
+        { conflictView: true, wholeFile: false, startEditing: false },
+        () => this.conflicts.current?.openEditor()
+      )
+      return
+    }
     // File is picked per file; another file opens in Diff (or Preview),
     // unless it has unsaved edits.
     if (prevProps.file.path !== this.props.file.path) {
@@ -194,6 +216,7 @@ export class Changes extends React.Component<IChangesProps, IChangesState> {
       case 'conflicts':
         return (
           <ConflictView
+            ref={this.conflicts}
             repository={repository}
             file={file}
             diff={diff}

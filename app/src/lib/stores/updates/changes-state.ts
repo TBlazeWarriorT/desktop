@@ -321,7 +321,8 @@ export function updateConflictState(
  */
 export function selectWorkingDirectoryFiles(
   state: IChangesState,
-  files?: ReadonlyArray<WorkingDirectoryFileChange>
+  files?: ReadonlyArray<WorkingDirectoryFileChange>,
+  openConflictEditor = false
 ): Pick<IChangesState, 'selection'> {
   let selectedFileIDs: Array<string>
 
@@ -347,6 +348,9 @@ export function selectWorkingDirectoryFiles(
     selection: {
       kind: ChangesSelectionKind.WorkingDirectory as ChangesSelectionKind.WorkingDirectory,
       selectedFileIDs,
+      ...(openConflictEditor && files?.length === 1
+        ? { openConflictEditor: { path: files[0].path } }
+        : {}),
       diff: null,
     },
   }
