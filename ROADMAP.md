@@ -27,6 +27,8 @@ notes are in `AGENTS.md`.
 4. [x] **History search** by message, author and SHA.
        - [x] Each result shows the branches that contain it ("main +2", all in the tooltip).
        - [x] *All branches* with an empty box lists every branch's commits (to cherry-pick).
+       - [x] Keep the scroll position when loading another results page. Show in history
+             exits All branches and brings the selected row into view after it loads.
        - [x] Right Click a result > Show in history: the full list, scrolled to it and
              selected (disabled for commits outside the current branch). Cherry-pick
              accepts the current branch as the target when the commits aren't in it.
@@ -147,6 +149,9 @@ notes are in `AGENTS.md`.
 
 ## Known issues
 
+- [x] **History after a commit:** keep pages on the same revision and discard stale
+      results so the newest commit stays visible, the root appears once and the file
+      list follows the selected commit.
 - [ ] **403 from `api.github.com` on TheGearfinderSociety repos:** the dev build signs in
       with GitHub Desktop's development OAuth app, which the org blocks. Approve that app
       in the org, or register the fork's own OAuth app (needed to distribute anyway).

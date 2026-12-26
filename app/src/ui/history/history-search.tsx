@@ -109,12 +109,16 @@ export class HistorySearch extends React.Component<
   }
 
   public componentDidUpdate(prevProps: IHistorySearchProps) {
-    this.syncActive()
     if (prevProps.repository.id !== this.props.repository.id) {
-      this.onQueryChanged('')
+      this.props.dispatcher.setHistorySearchActive(prevProps.repository, false)
+      this.clear()
+      if (this.props.filePath !== null) {
+        this.scheduleSearch(0)
+      }
     } else if (prevProps.filePath !== this.props.filePath) {
       this.scheduleSearch(0)
     }
+    this.syncActive()
   }
 
   public componentWillUnmount() {
@@ -124,7 +128,15 @@ export class HistorySearch extends React.Component<
 
   /** Back to the normal history, e.g. to show a result among its neighbors. */
   public clear() {
-    this.onQueryChanged('')
+    this.cancel()
+    this.setState({
+      query: '',
+      allBranches: false,
+      commits: [],
+      searchingText: false,
+      searchingCode: false,
+      done: false,
+    })
   }
 
   private get active() {

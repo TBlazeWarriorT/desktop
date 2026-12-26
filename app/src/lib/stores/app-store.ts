@@ -1858,10 +1858,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
         return
       }
 
-      // load initial group of commits for current branch
-      const commits = await gitStore.loadCommitBatch('HEAD', 0)
+      // Pin every page to the same revision, even if HEAD moves while Git runs.
+      const commits = await gitStore.loadCommitBatch(currentSha ?? 'HEAD', 0)
 
-      if (commits === null) {
+      if (
+        commits === null ||
+        getTipSha(gitStore.tip) !== getTipSha(tip) ||
+        this.repositoryStateCache.get(repository).compareState.formState !==
+          formState
+      ) {
         return
       }
 
@@ -1870,7 +1875,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       }
 
       this.repositoryStateCache.updateCompareState(repository, () => ({
-        tip: currentSha,
+        tip: commits[0] ?? null,
         formState: newState,
         commitSHAs: commits,
         filterText: '',
@@ -2009,43 +2014,46 @@ export class AppStore extends TypedBaseStore<IAppState> {
   /** This shouldn't be called directly. See `Dispatcher`. */
   public async _loadNextCommitBatch(repository: Repository): Promise<void> {
     const gitStore = this.gitStoreCache.get(repository)
-
     const state = this.repositoryStateCache.get(repository)
-    const { formState } = state.compareState
-    if (formState.kind === HistoryTabMode.History) {
-      const commits = state.compareState.commitSHAs
-
-      const tip = state.branchesState.tip
-
-      let newCommits: string[] | null = null
-
-      // Prioritize pulling from the local commits if the last one we pulled is local
-      if (
-        commits.length > 0 &&
-        tip.kind === TipState.Valid &&
-        gitStore.localCommitSHAs.includes(commits[commits.length - 1])
-      ) {
-        newCommits = await gitStore.loadLocalCommits(tip.branch, commits.length)
-      }
-
-      if (!newCommits || newCommits.length === 0) {
-        newCommits = await gitStore.loadCommitBatch('HEAD', commits.length)
-      }
-
-      if (!newCommits) {
-        return
-      }
-
-      this.repositoryStateCache.updateCompareState(repository, () => ({
-        commitSHAs: commits.concat(newCommits),
-      }))
-      this.emitUpdate()
+    const { formState, tip, commitSHAs } = state.compareState
+    if (formState.kind !== HistoryTabMode.History || tip === null) {
+      return
     }
+
+    const more = await gitStore.loadCommitBatch(tip, commitSHAs.length)
+    if (!more?.length) {
+      return
+    }
+
+    // The local-only log supplies unpublished badges. Its offsets can differ
+    // from the full history (e.g. after a merge), so never append it as a page.
+    const branchTip = gitStore.tip
+    if (
+      branchTip.kind === TipState.Valid &&
+      branchTip.branch.tip.sha === tip &&
+      gitStore.localCommitSHAs.includes(commitSHAs[commitSHAs.length - 1])
+    ) {
+      await gitStore.loadLocalCommits(
+        branchTip.branch,
+        gitStore.localCommitSHAs.length
+      )
+    }
+
+    // A refresh or Show in history may already have replaced this page.
+    const current = this.repositoryStateCache.get(repository).compareState
+    if (current.commitSHAs !== commitSHAs) {
+      return
+    }
+
+    this.repositoryStateCache.updateCompareState(repository, () => ({
+      commitSHAs: commitSHAs.concat(more),
+    }))
+    this.emitUpdate()
   }
 
   /**
-   * Loads History down to `sha` in one go (plus a page of context) and selects
-   * it. Returns its row, or null when it isn't in the current branch.
+   * Loads History down to `sha` and selects it. Returns its row, or null
+   * when it isn't in the current branch.
    */
   public async _showCommitInHistory(
     repository: Repository,
@@ -2060,15 +2068,36 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }
 
     const gitStore = this.gitStoreCache.get(repository)
-    let shas = this.repositoryStateCache.get(repository).compareState.commitSHAs
-    // Merged side branches can put it a bit below its count; a page covers it.
-    const wanted = (await countCommitsAbove(repository, sha)) + 100
-    while (!shas.includes(sha) && shas.length < wanted + 1000) {
+    const history = this.repositoryStateCache.get(repository).compareState
+    if (
+      history.formState.kind !== HistoryTabMode.History ||
+      history.tip === null
+    ) {
+      return null
+    }
+    let shas = history.commitSHAs
+    // Use the count to size the request, not as a cutoff. Bound individual
+    // git log responses when jumping years back in a large repository.
+    const wanted = shas.includes(sha)
+      ? shas.length
+      : (await countCommitsAbove(repository, sha)) + 100
+    while (!shas.includes(sha)) {
       const more = await gitStore.loadCommitBatch(
-        'HEAD',
+        history.tip,
         shas.length,
-        Math.max(wanted - shas.length, 100)
+        Math.min(2000, Math.max(wanted - shas.length, 100))
       )
+      const current = this.repositoryStateCache.get(repository).compareState
+      if (
+        current.formState !== history.formState ||
+        current.tip !== history.tip
+      ) {
+        return null
+      }
+      if (current.commitSHAs !== shas) {
+        shas = current.commitSHAs
+        continue
+      }
       if (more === null || more.length === 0) {
         break
       }
@@ -2092,8 +2121,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     repository: Repository
   ): Promise<void> {
     const state = this.repositoryStateCache.get(repository)
-    const { commitSelection } = state
-    const { shas: currentSHAs, isContiguous } = commitSelection
+    const { shas: currentSHAs, isContiguous } = state.commitSelection
     if (currentSHAs.length === 0 || (currentSHAs.length > 1 && !isContiguous)) {
       return
     }
@@ -2114,6 +2142,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     // The selection could have changed between when we started loading the
     // changed files and we finished. We might wanna store the changed files per
     // SHA/path.
+    const { commitSelection } = this.repositoryStateCache.get(repository)
     if (
       commitSelection.shas.length !== currentSHAs.length ||
       !commitSelection.shas.every((sha, i) => sha === currentSHAs[i])
@@ -4476,7 +4505,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     return this.updateOrSelectFirstCommit(
       repository,
-      state.compareState.commitSHAs
+      this.repositoryStateCache.get(repository).compareState.commitSHAs
     )
   }
 

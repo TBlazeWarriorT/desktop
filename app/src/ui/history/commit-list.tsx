@@ -671,6 +671,7 @@ export class CommitList extends React.Component<
             preferAbsoluteDates: this.props.preferAbsoluteDates,
           }}
           setScrollTop={this.props.compareListScrollTop}
+          scrollToRow={this.props.branchesRepository ? 0 : undefined}
           rowCustomClassNameMap={this.getRowCustomClassMap()}
           renderRowFocusTooltip={this.renderRowFocusTooltip}
         />

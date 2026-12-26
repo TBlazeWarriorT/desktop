@@ -8,7 +8,7 @@ import {
   ComparisonMode,
   IDisplayHistory,
 } from '../../lib/app-state'
-import { CommitList, RowHeight } from './commit-list'
+import { CommitList } from './commit-list'
 import { isInCurrentHistory } from '../../lib/git/commit-position'
 import { Repository } from '../../models/repository'
 import { Branch } from '../../models/branch'
@@ -100,6 +100,7 @@ export class CompareSidebar extends React.Component<
   private textbox: TextBox | null = null
   private readonly loadChangedFilesScheduler = new ThrottledScheduler(200)
   private readonly historySearchRef = React.createRef<HistorySearch>()
+  private revealCommit: string | null = null
   private branchList: BranchList | null = null
   private commitListRef = React.createRef<CommitList>()
   private loadingMoreCommitsPromise: Promise<void> | null = null
@@ -149,6 +150,11 @@ export class CompareSidebar extends React.Component<
 
   public componentDidUpdate(prevProps: ICompareSidebarProps) {
     const { showBranchList } = this.props.compareState
+
+    if (prevProps.repository.id !== this.props.repository.id) {
+      this.revealCommit = null
+    }
+    this.revealSelectedCommit()
 
     if (
       prevProps.repository.id !== this.props.repository.id ||
@@ -300,15 +306,33 @@ export class CompareSidebar extends React.Component<
   /** Leaves the search for the full history, scrolled to the commit. */
   private onShowInHistory = async (sha: string) => {
     const { repository, dispatcher } = this.props
+    const row = await dispatcher.showCommitInHistory(repository, sha)
+    if (row === null || repository.id !== this.props.repository.id) {
+      return
+    }
+
+    this.revealCommit = sha
     this.historySearchRef.current?.clear()
     if (this.props.historyFilePath !== null) {
       dispatcher.setHistoryFilePath(repository, null)
     }
-    const row = await dispatcher.showCommitInHistory(repository, sha)
-    if (row !== null) {
-      // A few commits of context above it.
-      this.props.onCompareListScrolled(Math.max(row - 3, 0) * RowHeight)
-      dispatcher.loadChangedFilesForCurrentSelection(repository)
+    dispatcher.loadChangedFilesForCurrentSelection(repository)
+    this.revealSelectedCommit()
+  }
+
+  // A deep jump can finish before React has rendered the newly loaded rows.
+  // Focus the selection in the full list once both updates have arrived.
+  private revealSelectedCommit() {
+    const list = this.commitListRef.current
+    if (
+      this.revealCommit !== null &&
+      list !== null &&
+      list.props.branchesRepository === undefined &&
+      list.props.selectedSHAs[0] === this.revealCommit &&
+      list.props.commitSHAs.includes(this.revealCommit)
+    ) {
+      this.revealCommit = null
+      list.focus()
     }
   }
 
@@ -437,7 +461,9 @@ export class CompareSidebar extends React.Component<
         onCompareListScrolled={
           search ? undefined : this.props.onCompareListScrolled
         }
-        compareListScrollTop={search ? 0 : this.props.compareListScrollTop}
+        compareListScrollTop={
+          search ? undefined : this.props.compareListScrollTop
+        }
         tagsToPush={this.props.tagsToPush ?? []}
         onRenderCommitDragElement={this.onRenderCommitDragElement}
         onRemoveCommitDragElement={this.onRemoveCommitDragElement}

@@ -419,6 +419,14 @@ and nothing reaches GitHub.
 - Stash all changes (Ctrl+Shift+S) asks for an optional name and never replaces
   an older stash. Right Click files > Stash file… stashes only those.
 
+## History refresh
+
+On main, scroll to the first commit, then commit a change in Changes and return
+to History immediately. Scroll to the bottom again. Compare with
+\`git log --oneline\`. The new commit appears at the top and the root only once.
+Click quickly between commits touching different files. The selection and files
+should both match the last click.
+
 ## History search
 
 The search box above the History list; the ⇄ button next to it opens the old
@@ -436,8 +444,9 @@ The search box above the History list; the ⇄ button next to it opens the old
 
 Each result shows the branches that contain it (\`main +3\`; hover for all). The same
 title on two SHAs in different branches shows two different chips.
-Right Click a result > Show in history: the search closes and History shows the
-commit selected among its neighbors. With *All branches*, the remote-only pull/*
+With *All branches* on, scroll down and pick an old commit on main. Right Click
+the result > Show in history: All branches turns off and History scrolls to the
+selected commit. With *All branches*, the remote-only pull/*
 commits have it disabled ("not in this branch"); their Cherry-pick commit… accepts
 the current branch as the target. Alt+Tab away and back: the result stays selected.
 
